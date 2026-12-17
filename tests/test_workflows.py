@@ -226,10 +226,10 @@ def test_project_devops_and_docs_configs_valid() -> None:
     assert pyproject_cfg["tool"]["mypy"]["strict"] is True
     assert pyproject_cfg["tool"]["bumpversion"]["current_version"] == "5.0.0"
 
-    # Ensure legacy Sphinx / Snakemake artifacts are removed
+    # Ensure legacy Sphinx / Snakemake / in-repo conda recipe artifacts are removed
     assert not (REPO_ROOT / "docs" / "sbpipe.pdf").exists()
     assert not (REPO_ROOT / "docs" / "conf.py").exists()
-    assert not (REPO_ROOT / "conda_recipe" / "sbpipe_dependencies.sh").exists()
+    assert not (REPO_ROOT / "conda_recipe").exists()
 
     # Enforce zero print() calls and zero type: ignore suppressions in src/sbpipe
     for py_file in (REPO_ROOT / "src" / "sbpipe").rglob("*.py"):

@@ -158,11 +158,6 @@ search = 'org.opencontainers.image.version="{current_version}"'
 replace = 'org.opencontainers.image.version="{new_version}"'
 
 [[tool.bumpversion.files]]
-filename = "conda_recipe/meta.yaml"
-search = '{% set version = "{current_version}" %}'
-replace = '{% set version = "{new_version}" %}'
-
-[[tool.bumpversion.files]]
 filename = "CITATION.cff"
 search = 'version: "{current_version}"'
 replace = 'version: "{new_version}"'
