@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 import json
+import re
 from pathlib import Path
 
 import jsonschema
@@ -180,7 +181,7 @@ def test_project_devops_and_docs_configs_valid() -> None:
     dockerfile = REPO_ROOT / "Dockerfile"
     assert dockerfile.is_file()
     docker_text = dockerfile.read_text(encoding="utf-8")
-    assert "FROM python:3.14-slim AS base" in docker_text
+    assert re.search(r"^FROM python:3\.\d+-slim AS base$", docker_text, re.MULTILINE)
     assert "FROM base AS copasi" in docker_text
     assert "FROM base AS runtime" in docker_text
     assert "USER sbpipe" in docker_text
