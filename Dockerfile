@@ -1,4 +1,4 @@
-FROM python:3.14-slim AS base
+FROM python:3.15-slim AS base
 
 LABEL org.opencontainers.image.title="SBpipe" \
       org.opencontainers.image.description="Pipelines for systems modelling of biological networks" \
