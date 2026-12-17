@@ -1,6 +1,3 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-#
 # This file is part of sbpipe.
 #
 # sbpipe is free software: you can redistribute it and/or modify
@@ -16,28 +13,16 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
-
-# Utilities for randomisation
-
-import random
+import secrets
 import string
 
 
-def get_rand_alphanum_str(length):
-    """
-    Return a random alphanumeric string
-    
-    :param length: the length of the string
-    :return: the generated string
-    """
-    return ''.join(random.SystemRandom().choice(string.ascii_uppercase + string.digits) for _ in range(length))
+def get_rand_alphanum_str(length: int) -> str:
+    """Return a cryptographically random uppercase alphanumeric string."""
+    alphabet = string.ascii_uppercase + string.digits
+    return "".join(secrets.choice(alphabet) for _ in range(length))
 
 
-def get_rand_num_str(length):
-    """
-    Return a random numeric string
-    
-    :param length: the length of the string
-    :return: the generated string
-    """
-    return ''.join(random.SystemRandom().choice(string.digits) for _ in range(length))
+def get_rand_num_str(length: int) -> str:
+    """Return a cryptographically random numeric string."""
+    return "".join(secrets.choice(string.digits) for _ in range(length))

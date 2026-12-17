@@ -22,25 +22,22 @@ Description: A Snakemake workflow to process parameter estimations for a mathema
 Run: snakemake -s sbpipe_pe.snake --configfile FILE
 """
 
-import sys
 import os
 
 
 # Simulator
-COPASI = False
-if config['simulator'] == 'Copasi':
-    COPASI = True
+COPASI = config["simulator"] == "Copasi"
 
 # Model and results folders
-MODELS_FOLDER   = "Models"
-MODEL           = os.path.join(MODELS_FOLDER , config['model'])
-MODEL_NAME      = config['model'].split('.')[0]
-REPORT_PREFIX   = "report_pe_"
-WORKING_FOLDER  = os.path.join("Results", MODEL_NAME)
-CHECKING_FOLDER = "pe_checking"
-PREPROC_FOLDER  = "pe_preproc"
-POSTPROC_FOLDER = "pe_postproc"
-PLOTS_FOLDER    = "pe_plots"
+MODELS_FOLDER         = "Models"
+MODEL                 = os.path.join(MODELS_FOLDER, config["model"])
+MODEL_NAME, MODEL_EXT = os.path.splitext(config["model"])
+REPORT_PREFIX         = "report_pe_"
+WORKING_FOLDER        = os.path.join("Results", MODEL_NAME)
+CHECKING_FOLDER       = "pe_checking"
+PREPROC_FOLDER        = "pe_preproc"
+POSTPROC_FOLDER       = "pe_postproc"
+PLOTS_FOLDER          = "pe_plots"
 
 # Files
 FILE_FINAL_ESTIM                   = "final_estim_collection"
@@ -50,7 +47,6 @@ FILE_PARAM_ESTIM_DETAILS           = "param_estim_details"
 FILE_PARAM_ESTIM_SUMMARY           = "param_estim_summary"
 
 # Extensions
-MODEL_EXT       = "." + config['model'].split('.')[1]
 CSV_EXT         = ".csv"
 LATEX_EXT       = ".tex"
 TXT_EXT         = ".txt"
@@ -167,7 +163,8 @@ rule sbpipe_pe_collect:
         pe_collect(params.inputdir,
                    params.outputdir,
                    os.path.basename(output.file_best_fits),
-                   os.path.basename(output.file_all_fits))
+                   os.path.basename(output.file_all_fits),
+                   COPASI)
 
 
 rule sbpipe_pe_ds_preproc_final_estims:

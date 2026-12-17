@@ -1,6 +1,3 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-#
 # This file is part of sbpipe.
 #
 # sbpipe is free software: you can redistribute it and/or modify
@@ -17,20 +14,15 @@
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
 
-import logging
-from ..pl_simul import PLSimul
-
-logger = logging.getLogger('sbpipe')
+from sbpipe.simul.pl_simul import PLSimul
 
 
 class Python(PLSimul):
-    """
-    Python Simulator.
-    """
+    """Python model simulator helper."""
 
-    def __init__(self):
-        __doc__ = PLSimul.__init__.__doc__
-
-        PLSimul.__init__(self, "python", "Python not found! Please check that python is installed.", "")
-        if self._language is None:
-            logger.error(self._language_not_found_msg)
+    def __init__(self) -> None:
+        super().__init__(
+            "python3",
+            "Python not found! Please check that Python 3.14+ is installed.",
+            "",
+        )

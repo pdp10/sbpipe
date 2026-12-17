@@ -13,19 +13,13 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
-
-# note, texlive can be installed via conda, but still only works for linux/osx machines.
-
-name:
-  - sbpipe_snake
+name: sbpipe_snake
 channels:
-  - pdp10
+  - conda-forge
   - bioconda
-  - pkgw
-  - defaults
+  - pdp10
 dependencies:
-  - sbpipe
-  - sbpiper=1.7.*
-  - snakemake
-  - texlive-core
-  - texlive-selected
+  - python>=3.14
+  - snakemake>=8
+  - pyyaml
+  - colorlog

@@ -1,6 +1,3 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-#
 # This file is part of sbpipe.
 #
 # sbpipe is free software: you can redistribute it and/or modify
@@ -16,13 +13,6 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
-
 from .simul import Simul
 
-# USEFUL 
-# dynamically load the modules in this package
-# for module in os.listdir(os.path.dirname(__file__)):
-# if module == '__init__.py' or module[-3:] != '.py':
-# continue
-# __import__(module[:-3], locals(), globals())
-# del module
+__all__ = ["Simul"]

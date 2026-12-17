@@ -1,6 +1,3 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-#
 # This file is part of sbpipe.
 #
 # sbpipe is free software: you can redistribute it and/or modify
@@ -17,154 +14,103 @@
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
 
-import os
 import re
-from itertools import islice
 import shutil
-from sbpipe.simul.copasi import copasi as copasi_simul
+from itertools import islice
+from pathlib import Path
+
 from sbpipe.simul import pl_simul
+from sbpipe.simul.copasi import copasi as copasi_simul
 
 
-def ps1_header_init(report, scanned_par):
-    """
-    Header report initialisation for single parameter scan pipeline.
-
-    :param report: a report
-    :param scanned_par: the scanned parameter
-
-    :return a list containing the header or an empty list if no header was created.
-    """
-
-    header = ['Time']
-    # Find the index of scanned_par in the header file, so it is possible to read the amount at
-    # the second line.
-    # print("Retrieving column index for " + scanned_par + " from file " + report)
-    # Read the first line of a file.
-    with open(report) as myfile:
-        # 1 is the number of lines to read, 0 is the i-th element to extract from the list.
-        header = list(islice(myfile, 1))[0].replace('\n', '').split('\t')
-    # print(header)
-    # Prepare the Header for the output files
-    # Add a \t at the end of each element of the header
-    header = [h + '\t' for h in header]
-    # Remove the \t for the last element.
+def ps1_header_init(report: str | Path, scanned_par: str) -> list[str]:
+    """Read and format the tab-separated header from a single-parameter scan report."""
+    with Path(report).open("r", encoding="utf-8") as myfile:
+        first_lines = list(islice(myfile, 1))
+    if not first_lines:
+        return []
+    header = first_lines[0].rstrip("\r\n").split("\t")
+    header = [f"{col}\t" for col in header]
     header[-1] = header[-1].strip()
     return header
 
 
-def generic_postproc(infile,
-                     outfile,
-                     scanned_par,
-                     simulate_intervals,
-                     single_param_scan_intervals,
-                     copasi=True):
-    """
-    Perform post processing organisation to single parameter scan report files.
+def generic_postproc(
+    infile: str | Path,
+    outfile: str | Path,
+    scanned_par: str,
+    simulate_intervals: int,
+    single_param_scan_intervals: int,
+    copasi: bool = True,
+) -> None:
+    """Split and organize single-parameter scan report files by scan level."""
+    in_path = Path(infile)
+    out_path = Path(outfile)
 
-    :param infile: the model to process
-    :param outfile: the directory to store the results
-    :param scanned_par: the scanned parameter
-    :param simulate_intervals: the time step of each simulation
-    :param single_param_scan_intervals: the number of scans to perform
-    :param copasi: True if the model is a Copasi model
-    """
-
-    scanned_par_index = -1
-    scanned_par_level = -1
-    # Set the number of intervals
     intervals = int(single_param_scan_intervals) + 1
-    # Set the number of timepoints
     timepoints = int(simulate_intervals) + 1
-    # repeat number (this is the number before the file extension)
-    rep = re.findall('\d+', os.path.basename(infile))[-1]
+    rep = re.findall(r"\d+", in_path.name)[-1]
 
-    shutil.copy(infile, outfile)
+    shutil.copy(in_path, out_path)
 
-    if copasi:
-        simulator = copasi_simul.Copasi()
-    else:
-        simulator = pl_simul.PLSimul()
-    simulator.replace_str_in_report(outfile)
+    simulator = copasi_simul.Copasi() if copasi else pl_simul.PLSimul()
+    simulator.replace_str_in_report(out_path)
 
-    header = ps1_header_init(outfile, scanned_par)
+    header = ps1_header_init(out_path, scanned_par)
     if not header:
         return
 
+    scanned_par_index = -1
     for j, name in enumerate(header):
-        # remove \n and \t from name
-        name = ''.join(name.split())
-        # print(str(j) + " " + name + " " + scanned_par)
-        if name == scanned_par:
+        if "".join(name.split()) == scanned_par:
             scanned_par_index = j
             break
     if scanned_par_index == -1:
-        print("Column index for " + scanned_par + ": " + str(
-            scanned_par_index) + ". Species not found! You must add " + scanned_par +
-                     " to the Copasi report.")
+        print(
+            f"Column index for {scanned_par}: {scanned_par_index}. "
+            f"Species not found! You must add {scanned_par} to the Copasi report."
+        )
         return
-    else:
-        # print("Column index for " + scanned_par + ": " + str(scanned_par_index))
-        pass
 
-    # print(outfile)
+    header_line = "".join(header) + "\n"
 
-    # Prepare the table content for the output files
-    for j in range(0, intervals):
-        # Read the scanned_par level
-        # Read the second line of a file.
-
-        with open(outfile, 'r') as myfile:
-            # 2 is the number of lines to read, 1 is the i-th element to extract from the list.
-            initial_configuration = list(islice(myfile, 2))[1].replace("\n", "").split('\t')
-            # print(initial_configuration)
-            scanned_par_level = initial_configuration[scanned_par_index]
-
-        if scanned_par_level == -1:
-            print("scanned_par_level not configured!")
+    for _ in range(intervals):
+        with out_path.open("r", encoding="utf-8") as myfile:
+            first_two = list(islice(myfile, 2))
+        if len(first_two) < 2:
             return
-        else:
-            # print(scanned_par + " level: " + str(scanned_par_level) + " (list index: " + str(scanned_par_index) + ")")
-            pass
+        initial_configuration = first_two[1].rstrip("\r\n").split("\t")
+        scanned_par_level = initial_configuration[scanned_par_index]
 
-        # copy the -th run to a new file: add 1 to timepoints because of the header.
-        round_scanned_par_level = scanned_par_level
-        # Read the first timepoints+1 lines of a file.
-        with open(outfile, 'r') as myfile:
+        with out_path.open("r", encoding="utf-8") as myfile:
             table = list(islice(myfile, timepoints + 1))
 
-        # Write the extracted table to a separate file
-        filename = os.path.splitext(outfile)[0].replace('_'+rep, '') + \
-            "__rep_" + rep + "__level_" + str(round_scanned_par_level) + ".csv"
-        with open(filename, 'w') as myfile:
-            for line in table:
-                myfile.write(line)
+        base_stem = out_path.stem.replace(f"_{rep}", "")
+        level_file = out_path.parent / f"{base_stem}__rep_{rep}__level_{scanned_par_level}.csv"
+        level_file.write_text("".join(table), encoding="utf-8")
 
-        with open(outfile, 'r') as myfile:
-            # read all lines
-            lines = myfile.readlines()
-
-        with open(outfile + "~", 'w') as myfile:
-            myfile.writelines(header)
-            myfile.writelines(lines[timepoints + 1:])
-
-        shutil.move(outfile + "~", outfile)
+        lines = out_path.read_text(encoding="utf-8").splitlines(keepends=True)
+        tmp_path = Path(f"{out_path}~")
+        with tmp_path.open("w", encoding="utf-8") as myfile:
+            myfile.write(header_line)
+            myfile.writelines(lines[timepoints + 1 :])
+        shutil.move(str(tmp_path), str(out_path))
 
 
-def ps1_postproc(infile,
-                 outfile,
-                 scanned_par,
-                 simulate_intervals,
-                 single_param_scan_intervals,
-                 copasi=True):
-    """
-    Perform post processing organisation to single parameter scan report files.
-
-    :param infile: the model to process
-    :param outfile: the directory to store the results
-    :param scanned_par: the scanned parameter
-    :param simulate_intervals: the time step of each simulation
-    :param single_param_scan_intervals: the number of scans to perform
-    :param copasi: True if the model is a Copasi model
-    """
-    generic_postproc(infile, outfile, scanned_par, simulate_intervals, single_param_scan_intervals, copasi)
-
+def ps1_postproc(
+    infile: str | Path,
+    outfile: str | Path,
+    scanned_par: str,
+    simulate_intervals: int,
+    single_param_scan_intervals: int,
+    copasi: bool = True,
+) -> None:
+    """Perform post-processing for the single-parameter scan workflow."""
+    generic_postproc(
+        infile,
+        outfile,
+        scanned_par,
+        simulate_intervals,
+        single_param_scan_intervals,
+        copasi,
+    )

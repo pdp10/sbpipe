@@ -1,6 +1,3 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-#
 # This file is part of sbpipe.
 #
 # sbpipe is free software: you can redistribute it and/or modify
@@ -16,185 +13,179 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
-# Utilities to generate Latex code. These functions are used for reporting purposes.
 
 import logging
-import os
 import re
 import subprocess
-import sys
+from pathlib import Path
 
 from sbpipe.utils.dependencies import which
-
 from sbpipe.utils.re_utils import nat_sort_key
 
-logger = logging.getLogger('sbpipe')
+logger = logging.getLogger("sbpipe")
 
 
-def get_latex_header(pdftitle="SBpipe report", title="SBpipe report", abstract="Generic report."):
-    """
-    Initialize a Latex header with a title and an abstract.
-    
-    :param pdftitle: the pdftitle for the LaTeX header
-    :param title: the title for the LaTeX header
-    :param abstract: the abstract for the LaTeX header
-    :return: the LaTeX header
-    """
+def get_latex_header(
+    pdftitle: str = "SBpipe report",
+    title: str = "SBpipe report",
+    abstract: str = "Generic report.",
+) -> str:
+    """Initialize a LaTeX header with a title and an abstract."""
     return (
         "\\documentclass[10pt,a4paper]{article}\n"
         "\\usepackage[top=2.54cm,bottom=2.54cm,left=3.17cm,right=3.17cm]{geometry}\n"
         "\\usepackage{graphicx}\n"
-        "\\usepackage[plainpages=false,pdfauthor={Generated with SBpipe},pdftitle={" + pdftitle + "},pdftex]"
-                                                                                                   "{hyperref}\n"
-                                                                                                   "\\author{Generated with SBpipe} \n"
-                                                                                                   "\\title{" + title + "}\n"
-                                                                                                                        "\\date{\\today}\n"
-                                                                                                                        "\\begin{document}\n"
-                                                                                                                        "\\maketitle\n"
-                                                                                                                        "\\begin{abstract}\n" + abstract + " \n\\end{abstract}\n"
+        f"\\usepackage[plainpages=false,pdfauthor={{Generated with SBpipe}},pdftitle={{{pdftitle}}},pdftex]{{hyperref}}\n"
+        "\\author{Generated with SBpipe} \n"
+        f"\\title{{{title}}}\n"
+        "\\date{\\today}\n"
+        "\\begin{document}\n"
+        "\\maketitle\n"
+        f"\\begin{{abstract}}\n{abstract} \n\\end{{abstract}}\n"
     )
 
 
-def latex_report_ps1(outputdir, plots_folder, filename_prefix, model_noext, scanned_par):
-    """
-    Generate a report for a single parameter scan task.
-    
-    :param outputdir: the output directory
-    :param plots_folder: the folder containing the simulated plots
-    :param filename_prefix: the prefix for the LaTeX file
-    :param model_noext: the model name
-    :param scanned_par: the scanned parameter
-    """
-    with open(os.path.join(outputdir, filename_prefix + model_noext + ".tex"), "w") as file_out:
-        model_name = model_noext[:].replace("_", " ")
-        scanned_par_name = scanned_par[0:].replace("_", " ")
-        logger.info(filename_prefix + model_noext + ".tex")
-        logger.debug("Scanning parameter: " + scanned_par)
-        # writing on file
-        # Get latex header
-        header = get_latex_header("Report: " + model_name,
-                                  "Report: " + model_name,
-                                  "Report for {\\it " + model_name + "}, scanning {\\it " + scanned_par_name + "}.")
+def latex_report_ps1(
+    outputdir: str | Path,
+    plots_folder: str,
+    filename_prefix: str,
+    model_noext: str,
+    scanned_par: str,
+) -> None:
+    """Generate a LaTeX report for a single parameter scan task."""
+    out_dir = Path(outputdir)
+    tex_path = out_dir / f"{filename_prefix}{model_noext}.tex"
+    plots_dir = out_dir / plots_folder
+
+    with tex_path.open("w", encoding="utf-8") as file_out:
+        model_name = model_noext.replace("_", " ")
+        scanned_par_name = scanned_par.replace("_", " ")
+        logger.info("%s%s.tex", filename_prefix, model_noext)
+        logger.debug("Scanning parameter: %s", scanned_par)
+        header = get_latex_header(
+            f"Report: {model_name}",
+            f"Report: {model_name}",
+            f"Report for {{\\it {model_name}}}, scanning {{\\it {scanned_par_name}}}.",
+        )
         file_out.write(header)
-        logger.debug("Files in " + os.path.join(outputdir, plots_folder) + ":")
-        file_out.write("\\section*{Plots - Scanning parameter " + scanned_par_name + "}\n")
-        files = [f for f in os.listdir(os.path.join(outputdir, plots_folder)) if f.endswith('.pdf')]
-        files.sort()
-        # we sort using the __eval_ pattern in files
-        files.sort(key=lambda x: x.split("__eval_")[1])
+        logger.debug("Files in %s:", plots_dir)
+        file_out.write(f"\\section*{{Plots - Scanning parameter {scanned_par_name}}}\n")
+        files = sorted(p.name for p in plots_dir.iterdir() if p.suffix == ".pdf")
+        files.sort(key=lambda x: x.split("__eval_")[1] if "__eval_" in x else x)
         for infile in files:
-            if infile.find(model_noext) != -1:
+            if model_noext in infile:
                 logger.debug(infile)
-                file_out.write("\\includegraphics[width=1.8in]{" + plots_folder +
-                               "/{" + infile.replace('.pdf', '') + "}.pdf}\n")
+                stem = infile.removesuffix(".pdf")
+                file_out.write(f"\\includegraphics[width=1.8in]{{{plots_folder}/{{{stem}}}.pdf}}\n")
                 file_out.write("\\hfill\n")
         file_out.write("\\end{document}\n")
 
 
-def latex_report_ps2(outputdir, plots_folder, filename_prefix, model_noext,
-                     scanned_par1, scanned_par2):
-    """
-    Generate a report for a double parameter scan task.
-    
-    :param outputdir: the output directory
-    :param plots_folder: the folder containing the simulated plots
-    :param filename_prefix: the prefix for the LaTeX file
-    :param model_noext: the model name
-    :param scanned_par1: the 1st scanned parameter
-    :param scanned_par2: the 2nd scanned parameter
-    """
-    with open(os.path.join(outputdir, filename_prefix + model_noext + ".tex"), "w") as file_out:
-        model_name = model_noext[:].replace("_", " ")
-        scanned_par1_name = scanned_par1[0:].replace("_", " ")
-        scanned_par2_name = scanned_par2[0:].replace("_", " ")
-        logger.info(filename_prefix + model_noext + ".tex")
-        logger.debug("Scanning parameters: " + scanned_par1_name + " and " + scanned_par2_name)
-        # writing on file
-        # Get latex header
-        header = get_latex_header("Report: " + model_name,
-                                  "Report: " + model_name,
-                                  "Report for {\\it " + model_name + "}, scanning {\\it " +
-                                  scanned_par1_name + "} and {\\it " + scanned_par2_name + "}.")
+def latex_report_ps2(
+    outputdir: str | Path,
+    plots_folder: str,
+    filename_prefix: str,
+    model_noext: str,
+    scanned_par1: str,
+    scanned_par2: str,
+) -> None:
+    """Generate a LaTeX report for a double parameter scan task."""
+    out_dir = Path(outputdir)
+    tex_path = out_dir / f"{filename_prefix}{model_noext}.tex"
+    plots_dir = out_dir / plots_folder
+
+    with tex_path.open("w", encoding="utf-8") as file_out:
+        model_name = model_noext.replace("_", " ")
+        scanned_par1_name = scanned_par1.replace("_", " ")
+        scanned_par2_name = scanned_par2.replace("_", " ")
+        logger.info("%s%s.tex", filename_prefix, model_noext)
+        logger.debug("Scanning parameters: %s and %s", scanned_par1_name, scanned_par2_name)
+        header = get_latex_header(
+            f"Report: {model_name}",
+            f"Report: {model_name}",
+            f"Report for {{\\it {model_name}}}, scanning {{\\it {scanned_par1_name}}} "
+            f"and {{\\it {scanned_par2_name}}}.",
+        )
         file_out.write(header)
-        logger.debug("Files in " + os.path.join(outputdir, plots_folder) + ":")
-        file_out.write("\\section*{Plots - Scanning parameters " + scanned_par1_name + " and " +
-                       scanned_par2_name + "}\n")
-        folder = [f for f in os.listdir(os.path.join(outputdir, plots_folder)) if f.endswith('.pdf')]
-        folder.sort(key=nat_sort_key)
-        prev_readout = ''
+        logger.debug("Files in %s:", plots_dir)
+        file_out.write(
+            f"\\section*{{Plots - Scanning parameters {scanned_par1_name} and {scanned_par2_name}}}\n"
+        )
+        folder = sorted(
+            (p.name for p in plots_dir.iterdir() if p.suffix == ".pdf"),
+            key=nat_sort_key,
+        )
+        prev_readout = ""
         for infile in folder:
-            if infile.find(model_noext) != -1:
-                try:
-                    curr_readout = re.search('__eval_(.+?)__tp_', infile).group(1)
-                except AttributeError:
-                    curr_readout = 'Unknown readout'
+            if model_noext in infile:
+                match = re.search(r"__eval_(.+?)__tp_", infile)
+                curr_readout = match.group(1) if match else "Unknown readout"
                 if curr_readout != prev_readout:
-                    logger.debug("Adding plots for: " + curr_readout)
-                    file_out.write("\\subsection*{Readout: " + curr_readout.replace("_", " ") + "}\n")
+                    logger.debug("Adding plots for: %s", curr_readout)
+                    file_out.write(f"\\subsection*{{Readout: {curr_readout.replace('_', ' ')}}}\n")
                     prev_readout = curr_readout
-
                 logger.debug(infile)
-                file_out.write("\\includegraphics[width=1.8in]{" + plots_folder +
-                               "/{" + infile.replace('.pdf', '') + "}.pdf}\n")
+                stem = infile.removesuffix(".pdf")
+                file_out.write(f"\\includegraphics[width=1.8in]{{{plots_folder}/{{{stem}}}.pdf}}\n")
                 file_out.write("\\hfill\n")
         file_out.write("\\end{document}\n")
 
 
-def latex_report_sim(outputdir, plots_folder, model_noext, filename_prefix):
-    """
-    Generate a report for a time course task.
-    
-    :param outputdir: the output directory
-    :param plots_folder: the folder containing the simulated plots
-    :param model_noext: the model name
-    :param filename_prefix: the prefix for the LaTeX file
-    """
-    with open(os.path.join(outputdir, filename_prefix + model_noext + ".tex"), "w") as file_out:
-        model_name = model_noext[:].replace("_", " ")
-        logger.info(filename_prefix + model_noext + ".tex")
-        # writing on file
-        # Get latex header
-        header = get_latex_header("Report: " + model_name,
-                                  "Report: " + model_name,
-                                  "Report for {\\it " + model_name + "}.")
+def latex_report_sim(
+    outputdir: str | Path,
+    plots_folder: str,
+    model_noext: str,
+    filename_prefix: str,
+) -> None:
+    """Generate a LaTeX report for a time course simulation task."""
+    out_dir = Path(outputdir)
+    tex_path = out_dir / f"{filename_prefix}{model_noext}.tex"
+    plots_dir = out_dir / plots_folder
+
+    with tex_path.open("w", encoding="utf-8") as file_out:
+        model_name = model_noext.replace("_", " ")
+        logger.info("%s%s.tex", filename_prefix, model_noext)
+        header = get_latex_header(
+            f"Report: {model_name}",
+            f"Report: {model_name}",
+            f"Report for {{\\it {model_name}}}.",
+        )
         file_out.write(header)
-        logger.debug("Files in " + os.path.join(outputdir, plots_folder) + ":")
+        logger.debug("Files in %s:", plots_dir)
         file_out.write("\\section*{Plots}\n")
-        folder = [f for f in os.listdir(os.path.join(outputdir, plots_folder)) if f.endswith('.pdf')]
-        combined_list = '\t'.join(folder)
-        multiple_sims = 'heatmap' in combined_list
-        folder.sort()
+        folder = sorted(p.name for p in plots_dir.iterdir() if p.suffix == ".pdf")
+        multiple_sims = any("heatmap" in name for name in folder)
         for infile in folder:
-            if infile.find(model_noext) != -1:
-                if multiple_sims or infile.find('mean_sd_ci95') != -1:
-                    logger.debug(infile)
-                    file_out.write("\\includegraphics[width=2in]{" + plots_folder +
-                                   "/{" + infile.replace('.pdf', '') + "}.pdf}\n")
+            if model_noext in infile and (multiple_sims or "mean_sd_ci95" in infile):
+                logger.debug(infile)
+                stem = infile.removesuffix(".pdf")
+                file_out.write(f"\\includegraphics[width=2in]{{{plots_folder}/{{{stem}}}.pdf}}\n")
         file_out.write("\\end{document}\n")
 
 
-def latex_report_pe(outputdir, plots_folder, model_noext, filename_prefix):
-    """
-    Generate a report for a parameter estimation task.
-    
-    :param outputdir: the output directory
-    :param plots_folder: the folder containing the simulated plots
-    :param model_noext: the model name
-    :param filename_prefix: the prefix for the LaTeX file
-    """
-    with open(os.path.join(outputdir, filename_prefix + model_noext + ".tex"), "w") as file_out:
-        model_name = model_noext[:].replace("_", " ")
-        logger.info(filename_prefix + model_noext + ".tex")
-        # writing on file
-        # Get latex header
-        header = get_latex_header("Report: " + model_name,
-                                  "Report: " + model_name,
-                                  "Parameter estimation report for {\\it " + model_name + "}.")
+def latex_report_pe(
+    outputdir: str | Path,
+    plots_folder: str,
+    model_noext: str,
+    filename_prefix: str,
+) -> None:
+    """Generate a LaTeX report for a parameter estimation task."""
+    out_dir = Path(outputdir)
+    tex_path = out_dir / f"{filename_prefix}{model_noext}.tex"
+    plots_dir = out_dir / plots_folder
+
+    with tex_path.open("w", encoding="utf-8") as file_out:
+        model_name = model_noext.replace("_", " ")
+        logger.info("%s%s.tex", filename_prefix, model_noext)
+        header = get_latex_header(
+            f"Report: {model_name}",
+            f"Report: {model_name}",
+            f"Parameter estimation report for {{\\it {model_name}}}.",
+        )
         file_out.write(header)
-        logger.debug("Files in " + os.path.join(outputdir, plots_folder) + ":")
+        logger.debug("Files in %s:", plots_dir)
         file_out.write("\\section*{Plots}\n")
-        folder = [f for f in os.listdir(os.path.join(outputdir, plots_folder)) if f.endswith('.pdf')]
-        folder.sort()
+        folder = sorted(p.name for p in plots_dir.iterdir() if p.suffix == ".pdf")
         begin_figure = False
         figure_num = 0
         figures_per_page = 12
@@ -204,9 +195,9 @@ def latex_report_pe(outputdir, plots_folder, model_noext, filename_prefix):
             if not begin_figure:
                 file_out.write("\\begin{figure}[!ht]\n")
                 begin_figure = True
+            stem = infile.removesuffix(".pdf")
             file_out.write("\\begin{minipage}{0.31\\textwidth}\n")
-            file_out.write("\\includegraphics[width=\\textwidth]{" + plots_folder +
-                           "/{" + infile.replace('.pdf', '') + "}.pdf}\n")
+            file_out.write(f"\\includegraphics[width=\\textwidth]{{{plots_folder}/{{{stem}}}.pdf}}\n")
             file_out.write("\\end{minipage}\n")
             file_out.write("\\hfill\n")
             if figure_num % figures_per_page == 0 and begin_figure:
@@ -220,29 +211,30 @@ def latex_report_pe(outputdir, plots_folder, model_noext, filename_prefix):
         file_out.write("\\end{document}\n")
 
 
-def latex_report(outputdir, plots_folder, model_noext, filename_prefix, caption=False):
-    """
-    Generate a generic report.
-    
-    :param outputdir: the output directory
-    :param plots_folder: the folder containing the simulated plots
-    :param model_noext: the model name
-    :param filename_prefix: the prefix for the LaTeX file
-    :param caption: True if figure captions (=figure file name) should be added
-    """
-    with open(os.path.join(outputdir, filename_prefix + model_noext + ".tex"), "w") as file_out:
-        model_name = model_noext[:].replace("_", " ")
-        logger.info(filename_prefix + model_noext + ".tex")
-        # writing on file
-        # Get latex header
-        header = get_latex_header("Report: " + model_name,
-                                  "Report: " + model_name,
-                                  "Generic report for {\\it " + model_name + "}.")
+def latex_report(
+    outputdir: str | Path,
+    plots_folder: str,
+    model_noext: str,
+    filename_prefix: str,
+    caption: bool = False,
+) -> None:
+    """Generate a generic LaTeX report."""
+    out_dir = Path(outputdir)
+    tex_path = out_dir / f"{filename_prefix}{model_noext}.tex"
+    plots_dir = out_dir / plots_folder
+
+    with tex_path.open("w", encoding="utf-8") as file_out:
+        model_name = model_noext.replace("_", " ")
+        logger.info("%s%s.tex", filename_prefix, model_noext)
+        header = get_latex_header(
+            f"Report: {model_name}",
+            f"Report: {model_name}",
+            f"Generic report for {{\\it {model_name}}}.",
+        )
         file_out.write(header)
-        logger.debug("Files in " + os.path.join(outputdir, plots_folder) + ":")
+        logger.debug("Files in %s:", plots_dir)
         file_out.write("\\section*{Plots}\n")
-        files = [f for f in os.listdir(os.path.join(outputdir, plots_folder)) if f.endswith('.pdf')]
-        files.sort()
+        files = sorted(p.name for p in plots_dir.iterdir() if p.suffix == ".pdf")
         begin_figure = False
         figure_num = 0
         figures_per_page = 9
@@ -252,11 +244,12 @@ def latex_report(outputdir, plots_folder, model_noext, filename_prefix, caption=
             if not begin_figure:
                 file_out.write("\\begin{figure}[!ht]\n")
                 begin_figure = True
+            stem = infile.removesuffix(".pdf")
             file_out.write("\\begin{minipage}{0.31\\textwidth}\n")
-            file_out.write("\\includegraphics[width=\\textwidth]{" + plots_folder +
-                           "/{" + infile.replace('.pdf', '') + "}.pdf}\n")
+            file_out.write(f"\\includegraphics[width=\\textwidth]{{{plots_folder}/{{{stem}}}.pdf}}\n")
             if caption:
-                file_out.write("\\caption{" + infile.replace(model_noext, "").replace("_", " ")[:-4] + "}\n")
+                cap_text = infile.replace(model_noext, "").replace("_", " ")[:-4]
+                file_out.write(f"\\caption{{{cap_text}}}\n")
             file_out.write("\\end{minipage}\n")
             file_out.write("\\hfill\n")
             if figure_num % figures_per_page == 0 and begin_figure:
@@ -270,38 +263,20 @@ def latex_report(outputdir, plots_folder, model_noext, filename_prefix, caption=
         file_out.write("\\end{document}\n")
 
 
-def pdf_report(outputdir, filename):
-    """
-    Generate a PDF report from LaTeX report using pdflatex.
-    
-    :param outputdir: the output directory
-    :param filename: the LaTeX file name
-    """
+def pdf_report(outputdir: str | Path, filename: str) -> None:
+    """Compile a LaTeX report to PDF using pdflatex (two passes)."""
     pdflatex = which("pdflatex")
     if pdflatex is None:
         logger.error("pdflatex not found! pdflatex must be installed for pdf reports.")
         return
-    currdir = os.getcwd()
-    os.chdir(outputdir)
-    logger.info(filename.replace('tex', 'pdf'))
-    logger.debug(pdflatex + " -halt-on-error " + filename)
-    # We suppress the output of pdflatex completely
-    try:
-        from subprocess import DEVNULL  # python3
-    except ImportError:
-        DEVNULL = open(os.devnull, 'wb')
-
-    if sys.version_info > (3,):
-        with subprocess.Popen([pdflatex, "-halt-on-error", filename], stdout=DEVNULL, stderr=subprocess.STDOUT) as p:
-            p.communicate()[0]
-        with subprocess.Popen([pdflatex, "-halt-on-error", filename], stdout=DEVNULL, stderr=subprocess.STDOUT) as p:
-            p.communicate()[0]
-    else:
-        p = subprocess.Popen([pdflatex, "-halt-on-error", filename], stdout=DEVNULL, stderr=subprocess.STDOUT)
-        p = subprocess.Popen([pdflatex, "-halt-on-error", filename], stdout=DEVNULL, stderr=subprocess.STDOUT)
-        p.communicate()[0]
-    os.chdir(currdir)
-
-
-
-
+    logger.info(filename.replace("tex", "pdf"))
+    logger.debug("%s -halt-on-error %s", pdflatex, filename)
+    cmd = [pdflatex, "-halt-on-error", filename]
+    for _ in range(2):
+        subprocess.run(
+            cmd,
+            cwd=str(outputdir),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.STDOUT,
+            check=False,
+        )

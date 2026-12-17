@@ -1,6 +1,3 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-#
 # This file is part of sbpipe.
 #
 # sbpipe is free software: you can redistribute it and/or modify
@@ -17,37 +14,23 @@
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
 
-from sbpipe.simul.copasi import copasi as copasi_simul
+import logging
+from pathlib import Path
+
 from sbpipe.simul import pl_simul
+from sbpipe.simul.copasi import copasi as copasi_simul
+
+logger = logging.getLogger("sbpipe")
 
 
-def pe_collect(inputdir,
-               outputdir,
-               fileout_final_estims,
-               fileout_all_estims,
-               copasi=True):
-    """
-    Collect the results so that they can be processed.
-
-    :param inputdir: the input folder containing the data
-    :param outputdir: the output folder to stored the collected results
-    :param fileout_final_estims: the name of the file containing the best estimations
-    :param fileout_all_estims: the name of the file containing all the estimations
-    :param copasi: True if COPASI was used to generate the data.
-    """
-    if copasi:
-        simulator = copasi_simul.Copasi()
-    else:
-        simulator = pl_simul.PLSimul()
-
-
-    # Collect and summarises the parameter estimation results
-    try:
-        files_num = simulator.get_best_fits(inputdir, outputdir, fileout_final_estims)
-        simulator.get_all_fits(inputdir, outputdir, fileout_all_estims)
-        # print('Files retrieved: ' + str(files_num))
-    except Exception as e:
-        print("simulator: " + simulator + " not found.")
-        import traceback
-        print(traceback.format_exc())
-
+def pe_collect(
+    inputdir: str | Path,
+    outputdir: str | Path,
+    fileout_final_estims: str,
+    fileout_all_estims: str,
+    copasi: bool = True,
+) -> None:
+    """Collect best and all parameter estimates across repeat reports."""
+    simulator = copasi_simul.Copasi() if copasi else pl_simul.PLSimul()
+    simulator.get_best_fits(inputdir, outputdir, fileout_final_estims)
+    simulator.get_all_fits(inputdir, outputdir, fileout_all_estims)

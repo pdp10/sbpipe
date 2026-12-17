@@ -22,28 +22,24 @@ Description: A Snakemake workflow to process single parameter scans of a mathema
 Run: snakemake -s sbpipe_ps1.snake --configfile FILE
 """
 
-import sys
 import os
 
 
 # Simulator
-COPASI = False
-if config['simulator'] == 'Copasi':
-    COPASI = True
+COPASI = config["simulator"] == "Copasi"
 
 # Model and results folders
-MODELS_FOLDER   = "Models"
-MODEL           = os.path.join(MODELS_FOLDER , config['model'])
-MODEL_NAME      = config['model'].split('.')[0]
-REPORT_PREFIX   = "report_ps1_"
-WORKING_FOLDER  = os.path.join("Results", MODEL_NAME)
-CHECKING_FOLDER = "ps1_checking"
-PREPROC_FOLDER  = "ps1_preproc"
-POSTPROC_FOLDER = "ps1_postproc"
-PLOTS_FOLDER    = "ps1_plots"
+MODELS_FOLDER         = "Models"
+MODEL                 = os.path.join(MODELS_FOLDER, config["model"])
+MODEL_NAME, MODEL_EXT = os.path.splitext(config["model"])
+REPORT_PREFIX         = "report_ps1_"
+WORKING_FOLDER        = os.path.join("Results", MODEL_NAME)
+CHECKING_FOLDER       = "ps1_checking"
+PREPROC_FOLDER        = "ps1_preproc"
+POSTPROC_FOLDER       = "ps1_postproc"
+PLOTS_FOLDER          = "ps1_plots"
 
 # Extensions
-MODEL_EXT       = "." + config['model'].split('.')[1]
 CSV_EXT         = ".csv"
 LATEX_EXT       = ".tex"
 TXT_EXT         = ".txt"

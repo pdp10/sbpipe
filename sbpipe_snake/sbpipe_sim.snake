@@ -22,19 +22,16 @@ Description: A Snakemake workflow to process Time Course simulation of a mathema
 Run: snakemake -s sbpipe_sim.snake --configfile FILE
 """
 
-import sys
 import os
 
 
 # Simulator
-COPASI = False
-if config['simulator'] == 'Copasi':
-    COPASI = True
+COPASI = config["simulator"] == "Copasi"
 
 # Model and results folders
 MODELS_FOLDER          = "Models"
-MODEL                  = os.path.join(MODELS_FOLDER , config['model'])
-MODEL_NAME             = config['model'].split('.')[0]
+MODEL                  = os.path.join(MODELS_FOLDER, config["model"])
+MODEL_NAME, MODEL_EXT  = os.path.splitext(config["model"])
 REPORT_PREFIX          = "report_sim_"
 WORKING_FOLDER         = os.path.join("Results", MODEL_NAME)
 CHECKING_FOLDER        = "sim_checking"
@@ -45,12 +42,14 @@ STATS_FOLDER           = "sim_stats"
 PLOTS_FOLDER           = "sim_plots"
 
 # Extensions
-MODEL_EXT       = "." + config['model'].split('.')[1]
 CSV_EXT         = ".csv"
 LATEX_EXT       = ".tex"
 TXT_EXT         = ".txt"
 PDF_EXT         = ".pdf"
 LOG_EXT         = ".log"
+
+# Experimental dataset (optional)
+EXP_DATASET_PATH = os.path.join(MODELS_FOLDER, config["exp_dataset"]) if config["exp_dataset"] else ""
 
 # Generate sequences
 REPEATS     = range(1, int(config['runs'])+1)
@@ -176,7 +175,7 @@ rule sbpipe_sim_analysis_plot_sep_sims:
         inputdir=os.path.join(WORKING_FOLDER, POSTPROC_BY_VAR_FOLDER),
         outputdir=os.path.join(WORKING_FOLDER, PLOTS_FOLDER),
         model_name=MODEL_NAME,
-        dataset_file=os.path.join(MODELS_FOLDER, config["exp_dataset"]),
+        dataset_file=EXP_DATASET_PATH,
         plot_exp_dataset=config["plot_exp_dataset"],
         exp_dataset_alpha=config["exp_dataset_alpha"],
         xaxis_label=config["xaxis_label"],
@@ -206,7 +205,7 @@ rule sbpipe_sim_analysis_plot_comb_sims:
         inputdir=os.path.join(WORKING_FOLDER, POSTPROC_BY_VAR_FOLDER),
         outputdir=os.path.join(WORKING_FOLDER, PLOTS_FOLDER),
         model_name=MODEL_NAME,
-        dataset_file=os.path.join(MODELS_FOLDER, config["exp_dataset"]),
+        dataset_file=EXP_DATASET_PATH,
         plot_exp_dataset=config["plot_exp_dataset"],
         exp_dataset_alpha=config["exp_dataset_alpha"],
         xaxis_label=config["xaxis_label"],

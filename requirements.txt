@@ -1,7 +1,0 @@
-setuptools
-numpy
-scipy
-pandas
-pyyaml
-colorlog
-nose

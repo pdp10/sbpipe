@@ -13,10 +13,11 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
+.PHONY: init test
 
 init:
-	pip install -r requirements.txt
-	Rscript -e "install.packages('sbpiper', dep=TRUE, repos='http://cran.r-project.org')"
+	pip install -e ".[dev]"
+	Rscript -e "install.packages('sbpiper', dep=TRUE, repos='https://cloud.r-project.org')"
 
 test:
-	nosetests test_suite.py --nocapture
+	pytest

@@ -1,0 +1,9 @@
+simulator: "Python"
+model: "simqueue-devel-jar-with-dependencies.py"
+runs: 10
+exp_dataset: "sim_dataset.csv"
+plot_exp_dataset: false
+exp_dataset_alpha: 1.0
+xaxis_label: "User Id"
+yaxis_label: "[min]"
+report_variables: ["ArrivalTime", "ServiceTime", "LeavingTime"]

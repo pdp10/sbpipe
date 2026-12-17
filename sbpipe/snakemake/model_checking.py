@@ -1,6 +1,3 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-#
 # This file is part of sbpipe.
 #
 # sbpipe is free software: you can redistribute it and/or modify
@@ -17,26 +14,16 @@
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
 
-import traceback
-from sbpipe.pl import pipeline
+from pathlib import Path
+
+from sbpipe.simul.copasi.copasi import Copasi
 
 
-def model_checking(infile, fileout, task_name):
-    """
-    Check the consistency for the COPASI file.
-
-    :param infile: the input file
-    :param fileout: the output file
-    :param task_name: the name of the task (Copasi models)
-    :return: False if model checking can be executed and fails or if the COPASI simulator is not found.
-    """
-
-    try:
-        copasi = pipeline.Pipeline.get_simul_obj('Copasi')
-    except TypeError as e:
-        print("simulator: copasi not found.")
-        print(traceback.format_exc())
-        return False
-
+def model_checking(
+    infile: str | Path,
+    fileout: str | Path,
+    task_name: str,
+) -> bool:
+    """Check the consistency of a COPASI model file."""
+    copasi = Copasi()
     return copasi.model_checking(infile, fileout, task_name)
-

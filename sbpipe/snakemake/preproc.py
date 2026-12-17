@@ -1,6 +1,3 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-#
 # This file is part of sbpipe.
 #
 # sbpipe is free software: you can redistribute it and/or modify
@@ -17,54 +14,29 @@
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
 
-import os
 import shutil
+from pathlib import Path
+
 from sbpipe.utils.io import replace_str_in_file
 
 
-def generic_preproc(infile, outfile):
-    """
-    Copy the model file
-
-    :param infile: the input file
-    :param outfile: the output file
-    """
+def generic_preproc(infile: str | Path, outfile: str | Path) -> None:
+    """Copy a model file to outfile."""
     shutil.copyfile(infile, outfile)
 
 
-def copasi_preproc(infile, outfile):
-    """
-    Replicate a copasi model and adds an id.
-
-    :param infile: the input file
-    :param outfile: the output file
-    """
-
+def copasi_preproc(infile: str | Path, outfile: str | Path) -> None:
+    """Copy a COPASI model file and rewrite its report target to match outfile."""
     generic_preproc(infile, outfile)
-    replace_str_in_file(outfile,
-                        os.path.splitext(os.path.basename(infile))[0] + ".csv",
-                        os.path.splitext(os.path.basename(outfile))[0] + ".csv")
-    replace_str_in_file(outfile,
-                        os.path.splitext(os.path.basename(infile))[0] + ".txt",
-                        os.path.splitext(os.path.basename(outfile))[0] + ".csv")
-    replace_str_in_file(outfile,
-                        os.path.splitext(os.path.basename(infile))[0] + ".tsv",
-                        os.path.splitext(os.path.basename(outfile))[0] + ".csv")
-    replace_str_in_file(outfile,
-                        os.path.splitext(os.path.basename(infile))[0] + ".dat",
-                        os.path.splitext(os.path.basename(outfile))[0] + ".csv")
+    in_stem = Path(infile).stem
+    out_csv = f"{Path(outfile).stem}.csv"
+    for ext in (".csv", ".txt", ".tsv", ".dat"):
+        replace_str_in_file(outfile, f"{in_stem}{ext}", out_csv)
 
 
-def preproc(infile, outfile, copasi=False):
-    """
-    Replicate a copasi model and adds an id.
-
-    :param infile: the input file
-    :param outfile: the output file
-    :param copasi: True if the model is a Copasi model
-    """
+def preproc(infile: str | Path, outfile: str | Path, copasi: bool = False) -> None:
+    """Pre-process a model file prior to simulation."""
     if copasi:
         copasi_preproc(infile, outfile)
     else:
         generic_preproc(infile, outfile)
-

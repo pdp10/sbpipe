@@ -1,6 +1,3 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-#
 # This file is part of sbpipe.
 #
 # sbpipe is free software: you can redistribute it and/or modify
@@ -18,72 +15,60 @@
 
 
 import re
-from sbpipe.simul.copasi import copasi as copasi_simul
+from contextlib import ExitStack
+from pathlib import Path
+
 from sbpipe.simul import pl_simul
+from sbpipe.simul.copasi import copasi as copasi_simul
 
 
-def generic_postproc(infile,
-                     outfile,
-                     sim_length,
-                     copasi=True):
-    """
-    Perform post processing organisation to double parameter scan report files.
+def generic_postproc(
+    infile: str | Path,
+    outfile: str | Path,
+    sim_length: int,
+    copasi: bool = True,
+) -> None:
+    """Split and organize double-parameter scan report files by time point."""
+    in_path = Path(infile)
+    out_path = Path(outfile)
 
-    :param infile: the model to process
-    :param outfile: the directory to store the results
-    :param sim_length: the length of the simulation
-    :param copasi: True if the model is a Copasi model
-    """
-
-    # copy file removing empty lines
-    with open(infile, 'r') as filein, \
-            open(outfile, 'w') as fileout:
+    with in_path.open("r", encoding="utf-8") as filein, out_path.open("w", encoding="utf-8") as fileout:
         for line in filein:
             if not line.isspace():
                 fileout.write(line)
 
-    if copasi:
-        simulator = copasi_simul.Copasi()
-    else:
-        simulator = pl_simul.PLSimul()
-    simulator.replace_str_in_report(outfile)
+    simulator = copasi_simul.Copasi() if copasi else pl_simul.PLSimul()
+    simulator.replace_str_in_report(out_path)
 
-    # Extract a selected time point from all perturbed time courses contained in the report file
-    with open(outfile, 'r') as filein:
-        lines = filein.readlines()
-        header = lines[0]
-        lines = lines[1:]
-        timepoints = list(range(0, sim_length + 1))
-        filesout = []
-        try:
-            rep = re.findall(r'_\d+.csv', outfile)[0]
+    lines = out_path.read_text(encoding="utf-8").splitlines(keepends=True)
+    header = lines[0]
+    data_lines = lines[1:]
+    timepoints = list(range(sim_length + 1))
 
-            filetemplate = outfile.replace(rep, '')
-            filesout = [open(filetemplate + '__rep' + rep[:-4] + '__tp_%d.csv' % k, 'w') for k in timepoints]
-            # copy the header
-            for fileout in filesout:
-                fileout.write(header)
-            # extract the i-th time point and copy it to the corresponding i-th file
-            for line in lines:
-                tp = line.rstrip().split('\t')[0]
-                if '.' not in tp and int(tp) in timepoints:
-                    filesout[int(tp)].write(line)
-        finally:
-            for fileout in filesout:
-                fileout.close()
+    out_str = str(out_path)
+    rep = re.findall(r"_\d+\.csv", out_str)[0]
+    filetemplate = out_str.replace(rep, "")
+
+    with ExitStack() as stack:
+        filesout = [
+            stack.enter_context(
+                Path(f"{filetemplate}__rep{rep[:-4]}__tp_{k}.csv").open("w", encoding="utf-8")
+            )
+            for k in timepoints
+        ]
+        for fileout in filesout:
+            fileout.write(header)
+        for line in data_lines:
+            tp = line.rstrip().split("\t")[0]
+            if "." not in tp and tp.isdigit() and int(tp) in timepoints:
+                filesout[int(tp)].write(line)
 
 
-def ps2_postproc(infile,
-                 outfile,
-                 sim_length,
-                 copasi=True):
-    """
-    Perform post processing organisation to double parameter scan report files.
-
-    :param infile: the model to process
-    :param outfile: the directory to store the results
-    :param sim_length: the length of the simulation
-    :param copasi: True if the model is a Copasi model
-    """
+def ps2_postproc(
+    infile: str | Path,
+    outfile: str | Path,
+    sim_length: int,
+    copasi: bool = True,
+) -> None:
+    """Perform post-processing for the double-parameter scan workflow."""
     generic_postproc(infile, outfile, sim_length, copasi)
-

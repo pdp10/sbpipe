@@ -1,6 +1,3 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-#
 # This file is part of sbpipe.
 #
 # sbpipe is free software: you can redistribute it and/or modify
@@ -17,42 +14,31 @@
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
 
-import os
+import sys
+from pathlib import Path
 
 from sbpipe.utils.dependencies import which
 from sbpipe.utils.parcomp import run_cmd
 
 
-def run_copasi_model(infile):
-    """
-    Run a Copasi model
-
-    :param infile: the input file
-    """
-    command = which("CopasiSE") + " " + infile
-    run_cmd(command)
+def run_copasi_model(infile: str | Path) -> None:
+    """Run a COPASI model with CopasiSE."""
+    copasi_exe = which("CopasiSE")
+    if copasi_exe is None:
+        raise FileNotFoundError("CopasiSE not found on PATH.")
+    run_cmd(f"{copasi_exe} {infile}")
 
 
-def run_generic_model(infile):
-    """
-    Run a generic model
-
-    :param infile: the input file
-    """
-    command = which("python") + " " + infile + \
-              " " + os.path.basename(infile)[:-4] + ".csv"
-    run_cmd(command)
+def run_generic_model(infile: str | Path) -> None:
+    """Run a Python (or Python-wrapped) model script writing to <infile>.csv."""
+    in_path = Path(infile)
+    out_csv = in_path.with_suffix(".csv")
+    run_cmd(f"{sys.executable} {in_path} {out_csv}")
 
 
-def generate_data(infile, copasi=False):
-    """
-    Replicate a copasi model and adds an id.
-
-    :param infile: the input file
-    :param copasi: True if the model is a Copasi model
-    """
+def generate_data(infile: str | Path, copasi: bool = False) -> None:
+    """Execute a model file to generate simulation or estimation data."""
     if copasi:
         run_copasi_model(infile)
     else:
         run_generic_model(infile)
-

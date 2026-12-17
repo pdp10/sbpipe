@@ -1,0 +1,9 @@
+simulator: "Python"
+model: "sim_simple_reacts.py"
+runs: 1
+exp_dataset: "pe_simple_reacts_dataset.csv"
+plot_exp_dataset: true
+exp_dataset_alpha: 1.0
+xaxis_label: "Time"
+yaxis_label: "Level [a.u.]"
+report_variables: ["A", "B", "C"]

@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sbpipe"
+dynamic = ["version"]
+description = "Pipelines for systems modelling of biological networks."
+readme = "README.rst"
+license = "LGPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.14"
+authors = [
+    { name = "Piero Dalle Pezze", email = "piero.dallepezze@gmail.com" },
+]
+keywords = ["simulation", "parameter-estimation", "modelling", "pipeline", "snakemake"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Science/Research",
+    "Natural Language :: English",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+dependencies = [
+    "pyyaml>=6.0",
+    "colorlog>=6.0",
+    "snakemake>=8.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+models = [
+    "numpy>=2.0",
+    "scipy>=1.14",
+    "pandas>=2.2",
+]
+
+[project.urls]
+Homepage = "https://sbpipe.readthedocs.io"
+Repository = "https://github.com/pdp10/sbpipe"
+Issues = "https://github.com/pdp10/sbpipe/issues"
+
+[project.scripts]
+sbpipe = "sbpipe:main"
+sbpipe_move_datasets = "sbpipe.sbpipe_move_datasets:main"
+sbpipe_cleanup = "sbpipe.sbpipe_cleanup:main"
+
+[tool.setuptools.dynamic]
+version = { file = "sbpipe/VERSION" }
+
+[tool.setuptools.packages.find]
+include = ["sbpipe*"]
+exclude = ["docs*", "tests*", "sbpiper*", "sbpipe_snake*"]
+
+[tool.setuptools.package-data]
+sbpipe = ["logging_config.ini", "VERSION", "is_package_installed.r"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
+markers = [
+    "snakemake: integration tests requiring Snakemake, R/sbpiper, and model simulators",
+]

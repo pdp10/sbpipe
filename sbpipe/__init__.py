@@ -1,6 +1,3 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-#
 # This file is part of sbpipe.
 #
 # sbpipe is free software: you can redistribute it and/or modify
@@ -17,200 +14,165 @@
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
 
-import platform
 import argparse
 import logging
-import os
+import platform
+from collections.abc import Sequence
 from logging.config import fileConfig
+from pathlib import Path
+
 from sbpipe.utils.parcomp import run_cmd
 
-try:  # Python 2.7+
-    from logging import NullHandler, StreamHandler
-except ImportError:
-    class NullHandler(logging.Handler):
-        def emit(self, record):
-            pass
-# Add a default empty handler (developing mode)
-logging.getLogger('sbpipe').addHandler(NullHandler())
+# Add a default empty handler (library/developing mode)
+logging.getLogger("sbpipe").addHandler(logging.NullHandler())
 
 
-def sbpipe_logo():
-    """
-    Return sbpipe logo.
-
-    :return: sbpipe logo
-    """
-    sb_logo = (
+def sbpipe_logo() -> str:
+    """Return the SBpipe ASCII logo."""
+    return (
         "\n"
-        "                      _             \n"
-        "          /\         (_)            \n"
-        "    ___  / /_  ____    ____  ___    \n"
-        "   / __\/ __ \/ __ \/\/ __ \/ _ \   \n"
-        "  _\ \_/ /_/ / /_/ / / /_/ /  __/   \n"
-        " \____/\____/ ____/_/ ____/\____/   \n"
-        "           / /     / /              \n"
-        "          /_/     /_/               \n"
+        r"                      _             " + "\n"
+        r"          /\         (_)            " + "\n"
+        r"    ___  / /_  ____    ____  ___    " + "\n"
+        r"   / __\/ __ \/ __ \/\/ __ \/ _ \   " + "\n"
+        r"  _\ \_/ /_/ / /_/ / / /_/ /  __/   " + "\n"
+        r" \____/\____/ ____/_/ ____/\____/   " + "\n"
+        r"           / /     / /              " + "\n"
+        r"          /_/     /_/               " + "\n"
     )
-    return sb_logo
 
 
-def sbpipe_license():
-    """
-    Return sbpipe license.
-
-    :return: sbpipe license
-    """
+def sbpipe_license() -> str:
+    """Return the SBpipe license identifier."""
     return "GNU Lesser General Public License v3 or later (LGPLv3+)"
 
 
-def sbpipe_version():
-    """
-    Return sbpipe version.
-
-    :return: sbpipe version
-    """
-    version = ""
-    with open(os.path.join(os.path.dirname(__file__), 'VERSION')) as in_file:
-        version = in_file.read().splitlines()[0]
-    return version
+def sbpipe_version() -> str:
+    """Return the SBpipe version string."""
+    version_file = Path(__file__).resolve().parent / "VERSION"
+    return version_file.read_text(encoding="utf-8").splitlines()[0].strip()
 
 
-def set_basic_logger(level='INFO'):
-    """
-    Set a basic StreamHandler logger.
-    :param level: the level for this console logger
-    """
-    # Add a stream handler (production mode)
-    logger = logging.getLogger('sbpipe')
+def set_basic_logger(level: str | int = "INFO") -> None:
+    """Configure a plain StreamHandler for the sbpipe logger."""
+    logger = logging.getLogger("sbpipe")
     logger.handlers = [h for h in logger.handlers if isinstance(h, logging.FileHandler)]
     handler = logging.StreamHandler()
-    handler.setFormatter(logging.Formatter('%(levelname)s - %(message)s'))
+    handler.setFormatter(logging.Formatter("%(levelname)s - %(message)s"))
     handler.setLevel(level)
     logger.addHandler(handler)
-    logger.setLevel('DEBUG')
-    logger.debug('Set basic logger')
+    logger.setLevel(logging.DEBUG)
+    logger.debug("Set basic logger")
 
 
-def set_color_logger(level='INFO'):
-    """
-    Replace the current logging.StreamHandler with colorlog.StreamHandler.
-    :param level: the level for this console logger
-    """
-    logger = logging.getLogger('sbpipe')
+def set_color_logger(level: str | int = "INFO") -> None:
+    """Configure a colorlog StreamHandler for the sbpipe logger, falling back to basic."""
+    logger = logging.getLogger("sbpipe")
     try:
         import colorlog
-    except ImportError as e:
+    except ImportError:
         logger.warning("Python package `colorlog` not found. Skipping color logs.")
         set_basic_logger(level)
         return
-    # Remove all handlers except for instances of logging.FileHandler
     logger.handlers = [h for h in logger.handlers if isinstance(h, logging.FileHandler)]
-    # Add a new colour stream handler
     handler = colorlog.StreamHandler()
-    handler.setFormatter(colorlog.ColoredFormatter('%(log_color)s%(levelname)s - %(message)s'))
+    handler.setFormatter(colorlog.ColoredFormatter("%(log_color)s%(levelname)s - %(message)s"))
     handler.setLevel(level)
     logger.addHandler(handler)
-    logger.setLevel('DEBUG')
-    logger.debug('Setting color logger')
+    logger.setLevel(logging.DEBUG)
+    logger.debug("Setting color logger")
 
 
-def set_console_logger(new_level='NOTSET', current_level='INFO', nocolor=False):
-    """
-    Set the console logger to a new level if this is different from NOTSET
-
-    :param new_level: the new level to set for the console logger
-    :param current_level: the current level to set for the console logger
-    :param nocolor: True if no colors shouls be used
-    """
-    if new_level == 'NOTSET':
-        new_level = current_level
-
+def set_console_logger(
+    new_level: str | int = "NOTSET",
+    current_level: str | int = "INFO",
+    nocolor: bool = False,
+) -> None:
+    """Set the console logger to new_level if different from NOTSET."""
+    level = current_level if new_level == "NOTSET" else new_level
     if nocolor:
-        set_basic_logger(new_level)
+        set_basic_logger(level)
     else:
-        set_color_logger(new_level)
+        set_color_logger(level)
 
 
-def set_logger(level='NOTSET', nocolor=False):
-    """
-    Set the logger
-    :param level: the level for the console logger
-    :param nocolor: True if no colors shouls be used
-    """
-    home = os.path.expanduser('~')
-    if not os.path.exists(os.path.join(home, '.sbpipe', 'logs')):
-        os.makedirs(os.path.join(home, '.sbpipe', 'logs'))
-    # disable_existing_loggers=False to enable logging for Python third-party packages
-    logging_config_file = os.path.join(os.path.dirname(__file__), 'logging_config.ini')
-    if os.path.isfile(logging_config_file):
+def set_logger(level: str | int = "NOTSET", nocolor: bool = False) -> None:
+    """Configure file and console logging for SBpipe."""
+    log_dir = Path.home() / ".sbpipe" / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    logging_config_file = Path(__file__).resolve().parent / "logging_config.ini"
+    if logging_config_file.is_file():
         try:
-            with open(logging_config_file, 'r') as fname:
-                fileConfig(fname,
-                           defaults={'logfilename': os.path.join(home, '.sbpipe', 'logs', 'sbpipe.log')},
-                           disable_existing_loggers=False)
-            set_console_logger(level, logging.getLogger('sbpipe').getEffectiveLevel(), nocolor)
+            with logging_config_file.open("r", encoding="utf-8") as fname:
+                fileConfig(
+                    fname,
+                    defaults={"logfilename": str(log_dir / "sbpipe.log")},
+                    disable_existing_loggers=False,
+                )
+            set_console_logger(level, logging.getLogger("sbpipe").getEffectiveLevel(), nocolor)
         except Exception:
-            set_console_logger(level, 'INFO', nocolor)
-            logger = logging.getLogger('sbpipe')
-            logger.warning('Logging configuration file ' + logging_config_file + ' is corrupted')
+            set_console_logger(level, "INFO", nocolor)
+            logging.getLogger("sbpipe").warning(
+                "Logging configuration file %s is corrupted", logging_config_file
+            )
     else:
-        set_console_logger(level, 'INFO', nocolor)
-        logger = logging.getLogger('sbpipe')
-        logger.warning('Logging configuration file ' + logging_config_file + ' is missing')
+        set_console_logger(level, "INFO", nocolor)
+        logging.getLogger("sbpipe").warning(
+            "Logging configuration file %s is missing", logging_config_file
+        )
 
 
-def sbpipe(create_project='',
-           simulate='',
-           parameter_scan1='',
-           parameter_scan2='',
-           parameter_estimation='',
-           version=False,
-           logo=False,
-           license=False,
-           nocolor=False,
-           log_level='',
-           quiet=False,
-           verbose=False):
+def create_project_structure(
+    project_name: str | Path,
+    models_folder: str = "Models",
+    working_folder: str = "Results",
+) -> bool:
+    """Create the standard SBpipe project directory tree (Models/ and Results/)."""
+    project_path = Path(project_name)
+    (project_path / models_folder).mkdir(parents=True, exist_ok=True)
+    (project_path / working_folder).mkdir(parents=True, exist_ok=True)
+    logging.getLogger("sbpipe").info("Project %s created.", project_path)
+    return True
+
+
+def sbpipe(
+    create_project: str = "",
+    version: bool = False,
+    logo: bool = False,
+    license: bool = False,
+    nocolor: bool = False,
+    log_level: str = "",
+    quiet: bool = False,
+    verbose: bool = False,
+) -> int:
+    """SBpipe utility entry point.
+
+    Workflows (simulation, single/double parameter scan, and parameter estimation)
+    are orchestrated exclusively via Snakemake (`sbpipe_snake/*.snake`).
     """
-    SBpipe function.
-
-    :param create_project: create a project with the name as argument
-    :param simulate: model simulation using a configuration file as argument
-    :param parameter_scan1: model one parameter scan using a configuration file as argument
-    :param parameter_scan2: model two parameters scan using a configuration file as argument
-    :param parameter_estimation: model parameter estimation using a configuration file as argument
-    :param version: True to print the version
-    :param logo: True to print the logo
-    :param license: True to print the license
-    :param nocolor: True to print logging messages without colors
-    :param log_level: Set the logging level
-    :param quiet: True if quiet (CRITICAL+)
-    :param verbose: True if verbose (DEBUG+)
-    :return: 0 if OK, 1  if trouble (e.g. a pipeline did not execute correctly).
-    """
-
     exit_status = 0
 
-    # setup the logger
     if log_level:
         set_logger(log_level, nocolor=nocolor)
     elif quiet:
-        set_logger('CRITICAL', nocolor=nocolor)
+        set_logger("CRITICAL", nocolor=nocolor)
     elif verbose:
-        set_logger('DEBUG', nocolor=nocolor)
+        set_logger("DEBUG", nocolor=nocolor)
     else:
-        set_logger()
+        set_logger(nocolor=nocolor)
 
-    logger = logging.getLogger('sbpipe')
-
-    # add platform information
-    #logger.debug(platform.machine())
+    logger = logging.getLogger("sbpipe")
     logger.debug(platform.version())
     logger.debug(platform.platform())
-    logger.debug('Python ' + platform.python_version())
-    # retrieve the first line from the command output message
-    logger.debug(run_cmd('R --version')[0].decode('utf-8').splitlines()[0])
-    logger.debug('SBpipe ' + sbpipe_version())
+    logger.debug("Python %s", platform.python_version())
+    try:
+        r_out, _ = run_cmd("R --version")
+        r_lines = r_out.decode("utf-8", errors="replace").splitlines()
+        if r_lines:
+            logger.debug(r_lines[0])
+    except OSError:
+        logger.debug("R not found on PATH")
+    logger.debug("SBpipe %s", sbpipe_version())
 
     if version:
         print(sbpipe_version())
@@ -219,118 +181,90 @@ def sbpipe(create_project='',
     elif license:
         print(sbpipe_license())
     elif create_project:
-        from sbpipe.pl.create.newproj import NewProj
-        s = NewProj()
-        exit_status = 0 if s.run(create_project) else 1
-    elif simulate:
-        from sbpipe.pl.sim.sim import Sim
-        s = Sim()
-        exit_status = 0 if s.run(simulate) else 1
-    elif parameter_scan1:
-        from sbpipe.pl.ps1.parscan1 import ParScan1
-        s = ParScan1()
-        exit_status = 0 if s.run(parameter_scan1) else 1
-    elif parameter_scan2:
-        from sbpipe.pl.ps2.parscan2 import ParScan2
-        s = ParScan2()
-        exit_status = 0 if s.run(parameter_scan2) else 1
-    elif parameter_estimation:
-        from sbpipe.pl.pe.parest import ParEst
-        s = ParEst()
-        exit_status = 0 if s.run(parameter_estimation) else 1
+        exit_status = 0 if create_project_structure(create_project) else 1
 
     logging.shutdown()
-
     return exit_status
 
 
-def main(argv=None):
-    """
-    SBpipe main function.
+def main(argv: Sequence[str] | None = None) -> int:
+    """SBpipe CLI entry point for project scaffolding and package metadata.
 
-    :return: 0 if OK, 1 if trouble
+    Pipelines are executed via Snakemake (e.g. `snakemake -s sbpipe_sim.snake --configfile FILE`).
     """
-    parser = argparse.ArgumentParser(prog='sbpipe',
-                                     description='Pipelines for systems modelling of biological networks.',
-                                     formatter_class=argparse.RawDescriptionHelpFormatter,
-                                     epilog='''
+    parser = argparse.ArgumentParser(
+        prog="sbpipe",
+        description=(
+            "Pipelines for systems modelling of biological networks. "
+            "Workflows are executed via Snakemake (see sbpipe_snake/)."
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
 Exit status:
 0  if OK,
-1  if trouble (e.g. a pipeline did not execute correctly).
+1  if trouble.
 
 Report bugs to sbpipe@googlegroups.com
 SBpipe home page: <https://github.com/pdp10/sbpipe>
 For complete documentation, see http://sbpipe.readthedocs.io .
-    ''')
+        """,
+    )
 
-    parser.add_argument('-c', '--create-project',
-                        help='create a project structure',
-                        metavar='NAME',
-                        nargs=1)
-    parser.add_argument('-s', '--simulate',
-                        help='run time course simulations',
-                        metavar='FILE',
-                        nargs=1)
-    parser.add_argument('-p', '--parameter-scan1',
-                        help='run parameter scans for 1 model variable',
-                        metavar='FILE',
-                        nargs=1)
-    parser.add_argument('-d', '--parameter-scan2',
-                        help='run parameter scans for 2 model variables',
-                        metavar='FILE',
-                        nargs=1)
-    parser.add_argument('-e', '--parameter-estimation',
-                        help='run parameter estimations',
-                        metavar='FILE',
-                        nargs=1)
-    parser.add_argument('--license',
-                        help='show the license and exit',
-                        action='store_true')
-    parser.add_argument('--nocolor',
-                        help='print logging messages without colors',
-                        action='store_true')
-    parser.add_argument('--logo',
-                        help='show the logo and exit',
-                        action='store_true')
-    parser.add_argument('-q', '--quiet',
-                        help='do not print any log',
-                        action='store_true')
-    parser.add_argument('--log-level',
-                        help='override the log level',
-                        choices=['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL'])
-    parser.add_argument('-v', '--verbose',
-                        help='print debugging output',
-                        action='store_true')
-    parser.add_argument('-V', '--version',
-                        help='show the version and exit',
-                        action='version',
-                        version='%(prog)s ' + sbpipe_version())
+    parser.add_argument(
+        "-c",
+        "--create-project",
+        help="create a project structure",
+        metavar="NAME",
+    )
+    parser.add_argument(
+        "--license",
+        help="show the license and exit",
+        action="store_true",
+    )
+    parser.add_argument(
+        "--nocolor",
+        help="print logging messages without colors",
+        action="store_true",
+    )
+    parser.add_argument(
+        "--logo",
+        help="show the logo and exit",
+        action="store_true",
+    )
+    parser.add_argument(
+        "-q",
+        "--quiet",
+        help="do not print any log",
+        action="store_true",
+    )
+    parser.add_argument(
+        "--log-level",
+        help="override the log level",
+        choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
+    )
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        help="print debugging output",
+        action="store_true",
+    )
+    parser.add_argument(
+        "-V",
+        "--version",
+        help="show the version and exit",
+        action="version",
+        version=f"%(prog)s {sbpipe_version()}",
+    )
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
-    create_project = ''
-    if args.create_project:
-        create_project = args.create_project[0]
-
-    simulate = ''
-    if args.simulate:
-        simulate = args.simulate[0]
-
-    parameter_scan1 = ''
-    if args.parameter_scan1:
-        parameter_scan1 = args.parameter_scan1[0]
-
-    parameter_scan2 = ''
-    if args.parameter_scan2:
-        parameter_scan2 = args.parameter_scan2[0]
-
-    parameter_estimation = ''
-    if args.parameter_estimation:
-        parameter_estimation = args.parameter_estimation[0]
-
-    return sbpipe(create_project=create_project, simulate=simulate,
-                  parameter_scan1=parameter_scan1, parameter_scan2=parameter_scan2,
-                  parameter_estimation=parameter_estimation, version=False,
-                  logo=args.logo, license=args.license, nocolor=args.nocolor,
-                  log_level=args.log_level, quiet=args.quiet, verbose=args.verbose)
-
+    return sbpipe(
+        create_project=args.create_project or "",
+        version=False,
+        logo=args.logo,
+        license=args.license,
+        nocolor=args.nocolor,
+        log_level=args.log_level or "",
+        quiet=args.quiet,
+        verbose=args.verbose,
+    )

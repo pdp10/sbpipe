@@ -1,7 +1,16 @@
 */**/.directory
 .idea/*
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+dist/
+build/
 tests/**/Rplots.pdf
-sbpipe/**/*.pyc
+tests/data/*/Results/
+tests/data/*/.snakemake/
+tests/data/*/log/
 logs/*.log*
 docs/source/*_manual.rst
 docs/source/source_code/*.rst

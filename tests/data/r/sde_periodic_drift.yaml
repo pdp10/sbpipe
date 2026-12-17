@@ -1,0 +1,9 @@
+simulator: "Python"
+model: "sde_periodic_drift.py"
+runs: 4
+exp_dataset: ""
+plot_exp_dataset: false
+exp_dataset_alpha: 1.0
+xaxis_label: "Time"
+yaxis_label: "#"
+report_variables: ["periodic_drift"]

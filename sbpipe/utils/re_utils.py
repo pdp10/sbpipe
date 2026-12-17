@@ -1,6 +1,3 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-#
 # This file is part of sbpipe.
 #
 # sbpipe is free software: you can redistribute it and/or modify
@@ -17,37 +14,18 @@
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
 
-# Regular expressions utils
 import re
 
-
-def nat_sort_key(str):
-    """
-    The key to sort a list of strings alphanumerically (e.g. "file10" is correctly placed after "file2")
-    
-    :param str: the string to sort alphanumerically in a list of strings
-    :return: the key to sort strings alphanumerically
-    """
-    _nsre = re.compile('([0-9]+)')
-    return [int(str) if str.isdigit() else str.lower()
-            for str in re.split(_nsre, str)]
+_NSRE = re.compile(r"([0-9]+)")
 
 
-def escape_special_chars(text):
-    """
-    Escape ^,%, ,[,],(,),{,} from text
-    
-    :param text: the command to escape special characters inside
-    :return: the command with escaped special characters
-    """
-    text = text.replace('^', '\\^')
-    text = text.replace('%', '\\%')
-    text = text.replace(' ', '\\ ')
-    text = text.replace('[', '\\[')
-    text = text.replace(']', '\\]')
-    text = text.replace('(', '\\(')
-    text = text.replace(')', '\\)')
-    text = text.replace('{', '\\{')
-    text = text.replace('}', '\\}')
+def nat_sort_key(text: str) -> list[int | str]:
+    """Return a natural-sort key so e.g. 'file2' sorts before 'file10'."""
+    return [int(part) if part.isdigit() else part.lower() for part in _NSRE.split(text)]
+
+
+def escape_special_chars(text: str) -> str:
+    """Escape shell/LaTeX special characters (^, %, space, [], (), {}) in text."""
+    for char in ("^", "%", " ", "[", "]", "(", ")", "{", "}"):
+        text = text.replace(char, f"\\{char}")
     return text
-

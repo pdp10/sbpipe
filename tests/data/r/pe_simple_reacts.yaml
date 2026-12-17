@@ -1,0 +1,14 @@
+simulator: "Python"
+model: "pe_simple_reacts.py"
+round: 1
+runs: 50
+best_fits_percent: 90
+data_point_num: 60
+plot_2d_66cl_corr: true
+plot_2d_95cl_corr: true
+plot_2d_99cl_corr: true
+plot_2d_all_corr: false
+logspace: true
+scientific_notation: true
+report_variables: ["k1", "k2"]
+exp_dataset: ["pe_simple_reacts_dataset.csv"]

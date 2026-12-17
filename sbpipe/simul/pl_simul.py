@@ -1,6 +1,3 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-#
 # This file is part of sbpipe.
 #
 # sbpipe is free software: you can redistribute it and/or modify
@@ -18,131 +15,55 @@
 
 
 import logging
-import os
 import re
-from sbpipe.utils.dependencies import which
-from sbpipe.utils.parcomp import parcomp
-from ..simul import Simul
+import sys
+from pathlib import Path
 
-logger = logging.getLogger('sbpipe')
+from sbpipe.simul.simul import Simul
+from sbpipe.utils.dependencies import which
+
+logger = logging.getLogger("sbpipe")
 
 
 class PLSimul(Simul):
-    """
-    A generic simulator for models coded in a programming language.
-    """
-    _language = None
-    _language_not_found_msg = "Programming language not found! Please check that python is installed."
-    _options = None
+    """Generic simulator helper for models coded in a programming language."""
 
-    def __init__(self, lang, lang_err_msg, options):
-        """
-        A constructor for a simulator of models coded in a programming language
-        :param lang: the programming language name (e.g. python, Rscript, java, octave, ..)
-        :param lang_err_msg: the message to print if lang is not found.
-        :param options: the options to use when invoking the command (e.g. "-jar" for java, "--vanilla" for Rscript, "" for python, "" for octave).
-        """
-        __doc__ = Simul.__init__.__doc__
-        Simul.__init__(self)
-        self._language = which(lang)
+    def __init__(
+        self,
+        lang: str = "python3",
+        lang_err_msg: str = "Programming language not found! Please check that Python is installed.",
+        options: str = "",
+    ) -> None:
+        super().__init__()
+        self._language: str | None = which(lang) or (sys.executable if lang.startswith("python") else None)
         self._language_not_found_msg = lang_err_msg
         self._options = options
-        logger.debug("Invoking simulator " + self._language + " with options " + self._options)
         if self._language is None:
             logger.error(self._language_not_found_msg)
+        else:
+            logger.debug("Simulator %s configured with options %s", self._language, self._options)
 
-    def get_lang(self):
-        """
-        Return the programming language name
-        :return: the name
-        """
+    def get_lang(self) -> str | None:
+        """Return the resolved programming language executable path."""
         return self._language
 
-    def get_lang_err_msg(self):
-        """
-        Return the error if the programming language is not found
-        :return: the error message
-        """
+    def get_lang_err_msg(self) -> str:
+        """Return the error message shown if the executable is missing."""
         return self._language_not_found_msg
 
-    def get_lang_options(self):
-        """
-        Return the options for the programming language command
-        :return: the options. Return None, if no options are used.
-        """
+    def get_lang_options(self) -> str:
+        """Return the command-line options for the language executable."""
         return self._options
 
-    def sim(self, model, inputdir, outputdir, cluster="local", local_cpus=1, runs=1, output_msg=False):
-        __doc__ = Simul.sim.__doc__
-
-        return self._run_par_comput(model, inputdir, outputdir, cluster, local_cpus, runs, output_msg)
-
-    def ps1(self, model, scanned_par, simulate_intervals,
-            single_param_scan_intervals, inputdir, outputdir, cluster="local", local_cpus=1, runs=1, output_msg=False):
-        __doc__ = Simul.ps1.__doc__
-
-        if not self._run_par_comput(inputdir, model, outputdir, cluster, local_cpus, runs, output_msg):
-            return False
-        self.ps1_postproc(model, scanned_par, simulate_intervals, single_param_scan_intervals, outputdir)
-        return True
-
-    def ps2(self, model, sim_length, inputdir, outputdir, cluster="local", local_cpus=1, runs=1, output_msg=False):
-        __doc__ = Simul.ps2.__doc__
-
-        if not self._run_par_comput(inputdir, model, outputdir, cluster, local_cpus, runs, output_msg):
-            return False
-        self.ps2_postproc(model, sim_length, outputdir)
-        return True
-
-    def pe(self, model, inputdir, cluster, local_cpus, runs, outputdir, sim_data_dir, output_msg=False):
-        __doc__ = Simul.pe.__doc__
-
-        return self._run_par_comput(model, inputdir, sim_data_dir, cluster, local_cpus, runs, output_msg)
-
-    def _run_par_comput(self, model, inputdir, outputdir, cluster="local", local_cpus=1, runs=1, output_msg=False):
-        __doc__ = Simul._run_par_comput.__doc__
-
-        if self._language is None:
-            logger.error(self._language_not_found_msg)
-            return False
-
-        model_group = self._get_model_group(model)
-
-        # run in parallel
-        # To make things simple, the last 10 character of groupid are extracted and reversed.
-        # This string will be likely different from groupid and is the string to replace with
-        # the iteration number.
-        str_to_replace = self._groupid[10::-1]
-
-        opts = " "
-        if self._options:
-            opts = " " + self._options + " "
-        command = self._language + opts + os.path.join(inputdir, model) + \
-                  " " + model_group + str_to_replace + ".csv"
-        command = command.replace('\\', '\\\\')
-        if not parcomp(command, str_to_replace, outputdir, cluster, runs, local_cpus, output_msg):
-            return False
-        if not self._move_reports('.', outputdir, model, self._groupid):
-            return False
-        return True
-
-    def replace_str_in_report(self, report):
-        __doc__ = Simul.replace_str_in_report.__doc__
-
-        # `with` ensures that the file is closed correctly
-        # re.sub(pattern, replace, string) is the equivalent of s/pattern/replace/ in sed.
-        with open(report, "r") as file:
-            lines = file.readlines()
-        with open(report, "w") as file:
-            # for idx, line in lines:
-            for i in range(len(lines)):
-                if i < 1:
-                    # First remove non-alphanumerics and non-underscores.
-                    # Then replaces whites with TAB.
-                    # Finally use rstrip to remove the TAB at the end.
-                    # [^\w] matches anything that is not alphanumeric or underscore
-                    lines[i] = lines[i].replace("\"", "").replace("time", "Time")
-                    file.write(
-                        re.sub(r"\s+", '\t', re.sub(r'[^\w]', " ", lines[i])).rstrip('\t') + '\n')
+    def replace_str_in_report(self, report: str | Path) -> None:
+        """Sanitize column names in a programming-language model report file."""
+        path = Path(report)
+        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        with path.open("w", encoding="utf-8") as file:
+            for i, line in enumerate(lines):
+                if i == 0:
+                    line = line.replace('"', "").replace("time", "Time")
+                    cleaned = re.sub(r"\s+", "\t", re.sub(r"[^\w]", " ", line)).rstrip("\t")
+                    file.write(f"{cleaned}\n")
                 else:
-                    file.write(lines[i].rstrip('\t'))
+                    file.write(line.rstrip("\t"))

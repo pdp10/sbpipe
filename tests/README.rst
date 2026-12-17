@@ -1,24 +1,31 @@
-To run these tests, the Python package `nose` is required.
+SBpipe Test Suite
+=================
 
-::
+All tests are written using ``pytest``.
 
-    # run a simple model simulation using Copasi
-    nosetests test_copasi_sim.py --verbose
+Test Data Layout
+----------------
 
+Test models and Snakemake-ready YAML configurations are consolidated under
+``tests/data/``:
 
-Test suites:
+- ``tests/data/copasi/`` — COPASI models and Snakemake configs (sim, ps1, ps2, pe)
+- ``tests/data/python/`` — Python ODE model and Snakemake config
+- ``tests/data/r/`` — R ODE/SDE/PDE/PE models and Snakemake configs
+- ``tests/data/java/`` — Java simulator model and Snakemake config
+- ``tests/data/octave/`` — GNU Octave model and Snakemake config
 
-::
+Running Tests
+-------------
 
-    # run SBpipe test suite:
-    nosetests test_suite.py --verbose
+Run the full test suite (unit tests + Snakemake integration tests if tools are installed)::
 
-    # reproduce the figures in Dalle Pezze and Le Novère, 2017, BMC Systems Biology:
-    nosetests test_suite_manuscript.py --verbose
+    pytest
 
-    # run SBpipe tests suite specifically on cluster:
-    nosetests test_suite_sge_lsf_clusters.py --verbose
+Run only unit tests (no external simulators/R/Snakemake required)::
 
-    # run Snakemake workflows for SBpipe:
-    nosetests test_suite_snakemake.py --verbose
+    pytest -m "not snakemake"
 
+Run only Snakemake workflow integration tests::
+
+    pytest -m snakemake

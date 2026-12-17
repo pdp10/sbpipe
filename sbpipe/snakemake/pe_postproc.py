@@ -1,6 +1,3 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-#
 # This file is part of sbpipe.
 #
 # sbpipe is free software: you can redistribute it and/or modify
@@ -18,38 +15,27 @@
 
 
 import shutil
-from sbpipe.simul.copasi import copasi as copasi_simul
+from pathlib import Path
+
 from sbpipe.simul import pl_simul
+from sbpipe.simul.copasi import copasi as copasi_simul
 
 
-def generic_postproc(infile,
-                     outfile,
-                     copasi=True):
-    """
-    Perform post processing file editing for the `pe` pipeline
-
-    :param infile: the model to process
-    :param outfile: the directory to store the results
-    :param copasi: True if the model is a Copasi model
-    """
+def generic_postproc(
+    infile: str | Path,
+    outfile: str | Path,
+    copasi: bool = True,
+) -> None:
+    """Copy and sanitize a parameter-estimation report file."""
     shutil.copy(infile, outfile)
-    if copasi:
-        simulator = copasi_simul.Copasi()
-    else:
-        simulator = pl_simul.PLSimul()
+    simulator = copasi_simul.Copasi() if copasi else pl_simul.PLSimul()
     simulator.replace_str_in_report(outfile)
-    # print(outfile)
 
 
-def pe_postproc(infile,
-                outfile,
-                copasi=True):
-    """
-    Perform post processing file editing for the `pe` pipeline
-
-    :param infile: the model to process
-    :param outfile: the directory to store the results
-    :param copasi: True if the model is a Copasi model
-    """
+def pe_postproc(
+    infile: str | Path,
+    outfile: str | Path,
+    copasi: bool = True,
+) -> None:
+    """Perform post-processing for the parameter-estimation workflow."""
     generic_postproc(infile, outfile, copasi)
-
