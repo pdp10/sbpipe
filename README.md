@@ -9,6 +9,7 @@
 ## Key Features (v5.0.0)
 
 - **Pure Python 3.14+**: All statistical analysis and publication-quality plotting (formerly in the separate `sbpiper` R package) are natively integrated in `sbpipe.analysis` using NumPy, SciPy, pandas, and Matplotlib.
+- **Markdown Reporting**: Workflows generate portable Markdown reports (`.md`) with zero LaTeX/`pdflatex` dependency.
 - **Nextflow DSL2 Orchestration**: Four reproducible workflows in `workflows/`:
   - `workflows/sbpipe_sim.nf` — Time-course model simulations (deterministic & stochastic)
   - `workflows/sbpipe_ps1.nf` — Single-parameter scans

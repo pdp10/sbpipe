@@ -25,7 +25,7 @@ def nat_sort_key(text: str) -> list[int | str]:
 
 
 def escape_special_chars(text: str) -> str:
-    """Escape shell/LaTeX special characters (^, %, space, [], (), {}) in text."""
+    """Escape shell special characters (^, %, space, [], (), {}) in text."""
     for char in ("^", "%", " ", "[", "]", "(", ")", "{", "}"):
         text = text.replace(char, f"\\{char}")
     return text

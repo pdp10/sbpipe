@@ -20,7 +20,7 @@ from pathlib import Path
 import click
 
 from sbpipe.analysis import pe, ps1, ps2, sim
-from sbpipe.report import latex_reports
+from sbpipe.report import markdown_reports
 from sbpipe.steps import (
     data_generation,
     model_checking,
@@ -455,7 +455,7 @@ def cmd_pe_objval(model: str, filename: Path, plots_dir: Path) -> None:
     pe.objval_vs_iters_analysis(model, filename, plots_dir)
 
 
-@cli.command("report-latex")
+@cli.command("report-markdown")
 @click.option("--kind", required=True, type=click.Choice(["sim", "ps1", "ps2", "pe"]))
 @click.option("--outputdir", required=True, type=click.Path(exists=True, file_okay=False, path_type=Path))
 @click.option("--plots-folder", required=True, type=str)
@@ -464,7 +464,7 @@ def cmd_pe_objval(model: str, filename: Path, plots_dir: Path) -> None:
 @click.option("--scanned-par", default="", type=str)
 @click.option("--scanned-par1", default="", type=str)
 @click.option("--scanned-par2", default="", type=str)
-def cmd_report_latex(
+def cmd_report_markdown(
     kind: str,
     outputdir: Path,
     plots_folder: str,
@@ -474,23 +474,17 @@ def cmd_report_latex(
     scanned_par1: str,
     scanned_par2: str,
 ) -> None:
-    """Generate a LaTeX report for a workflow."""
+    """Generate a Markdown report for a workflow."""
     if kind == "sim":
-        latex_reports.latex_report_sim(outputdir, plots_folder, model, prefix)
+        markdown_reports.markdown_report_sim(outputdir, plots_folder, model, prefix)
     elif kind == "ps1":
-        latex_reports.latex_report_ps1(outputdir, plots_folder, prefix, model, scanned_par)
+        markdown_reports.markdown_report_ps1(outputdir, plots_folder, prefix, model, scanned_par)
     elif kind == "ps2":
-        latex_reports.latex_report_ps2(outputdir, plots_folder, prefix, model, scanned_par1, scanned_par2)
+        markdown_reports.markdown_report_ps2(
+            outputdir, plots_folder, prefix, model, scanned_par1, scanned_par2
+        )
     else:
-        latex_reports.latex_report_pe(outputdir, plots_folder, model, prefix)
-
-
-@cli.command("report-pdf")
-@click.option("--outputdir", required=True, type=click.Path(exists=True, file_okay=False, path_type=Path))
-@click.option("--latex-file", required=True, type=str)
-def cmd_report_pdf(outputdir: Path, latex_file: str) -> None:
-    """Compile a LaTeX report to PDF using pdflatex."""
-    latex_reports.pdf_report(outputdir, latex_file)
+        markdown_reports.markdown_report_pe(outputdir, plots_folder, model, prefix)
 
 
 if __name__ == "__main__":

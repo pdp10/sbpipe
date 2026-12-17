@@ -292,7 +292,7 @@ def test_step_cli_end_to_end_and_failures(tmp_path: Path) -> None:
         runner.invoke(
             step_cli.cli,
             [
-                "report-latex",
+                "report-markdown",
                 "--kind",
                 "sim",
                 "--outputdir",
@@ -307,13 +307,8 @@ def test_step_cli_end_to_end_and_failures(tmp_path: Path) -> None:
         ).exit_code
         == 0
     )
-    assert (tmp_path / "report_sim_model.tex").exists()
+    assert (tmp_path / "report_sim_model.md").exists()
 
-    with patch("sbpipe.report.latex_reports.which", return_value=None):
-        assert (
-            runner.invoke(
-                step_cli.cli,
-                ["report-pdf", "--outputdir", str(tmp_path), "--latex-file", "report_sim_model.tex"],
-            ).exit_code
-            == 0
-        )
+    # Removed LaTeX/PDF subcommands fail cleanly
+    assert runner.invoke(step_cli.cli, ["report-latex"]).exit_code == 2
+    assert runner.invoke(step_cli.cli, ["report-pdf"]).exit_code == 2

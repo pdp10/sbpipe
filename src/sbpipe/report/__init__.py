@@ -12,3 +12,23 @@
 #
 # You should have received a copy of the GNU Lesser General Public License
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
+
+"""Report generation utilities for SBpipe workflows."""
+
+from sbpipe.report.markdown_reports import (
+    get_markdown_header,
+    markdown_report,
+    markdown_report_pe,
+    markdown_report_ps1,
+    markdown_report_ps2,
+    markdown_report_sim,
+)
+
+__all__ = [
+    "get_markdown_header",
+    "markdown_report",
+    "markdown_report_pe",
+    "markdown_report_ps1",
+    "markdown_report_ps2",
+    "markdown_report_sim",
+]

@@ -9,6 +9,7 @@ All notable changes to SBpipe are documented in this file.
 - Removed standalone Python workflow execution (`sbpipe/pl/`, cluster/multiprocessing runners in `parcomp.py`, and CLI flags `-s/-p/-d/-e`).
 - Replaced Snakemake workflows with **Nextflow DSL2** workflows under `workflows/` (`sbpipe_sim.nf`, `sbpipe_ps1.nf`, `sbpipe_ps2.nf`, `sbpipe_pe.nf`).
 - Ported the `sbpiper` R package completely to Python (`sbpipe.analysis`) and removed all R/`sbpiper` runtime dependencies.
+- Replaced LaTeX/PDF reporting (`latex_reports.py`, `pdflatex`) with native Markdown reports (`sbpipe.report.markdown_reports`).
 - Migrated CLIs (`sbpipe`, `sbpipe-step`, `sbpipe_move_datasets`, `sbpipe_cleanup`) from `argparse` to `click`.
 
 ### Added

@@ -108,18 +108,18 @@ process SBPIPE_PS2_PLOT {
     """
 }
 
-process SBPIPE_PS2_LATEX_REPORT {
+process SBPIPE_PS2_MARKDOWN_REPORT {
     publishDir "${workOutdir}", mode: 'copy'
 
     input:
     path plot_files, stageAs: 'ps2_plots/*'
 
     output:
-    path "report_ps2_${modelName}.tex"
+    path "report_ps2_${modelName}.md"
 
     script:
     """
-    sbpipe-step report-latex \
+    sbpipe-step report-markdown \
         --kind ps2 \
         --outputdir . \
         --plots-folder ps2_plots \
@@ -127,24 +127,6 @@ process SBPIPE_PS2_LATEX_REPORT {
         --prefix "report_ps2_" \
         --scanned-par1 "${params.scanned_par1}" \
         --scanned-par2 "${params.scanned_par2}"
-    """
-}
-
-process SBPIPE_PDF_REPORT {
-    publishDir "${workOutdir}", mode: 'copy'
-
-    input:
-    path tex_file
-    path plot_files, stageAs: 'ps2_plots/*'
-
-    output:
-    path "report_ps2_${modelName}.pdf", optional: true
-
-    script:
-    """
-    sbpipe-step report-pdf \
-        --outputdir . \
-        --latex-file "${tex_file}"
     """
 }
 
@@ -158,6 +140,5 @@ workflow {
     ch_postproc = SBPIPE_PS2_POSTPROC(ch_raw)
     ch_plots    = SBPIPE_PS2_PLOT(ch_postproc).flatten().collect()
 
-    ch_tex      = SBPIPE_PS2_LATEX_REPORT(ch_plots)
-    SBPIPE_PDF_REPORT(ch_tex, ch_plots)
+    SBPIPE_PS2_MARKDOWN_REPORT(ch_plots)
 }

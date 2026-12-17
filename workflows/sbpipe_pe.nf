@@ -378,7 +378,7 @@ process SBPIPE_PE_OBJVAL_VS_ITERS {
     """
 }
 
-process SBPIPE_PE_LATEX_REPORT {
+process SBPIPE_PE_MARKDOWN_REPORT {
     publishDir "${workOutdir}", mode: 'copy'
 
     input:
@@ -388,34 +388,16 @@ process SBPIPE_PE_LATEX_REPORT {
     path plot_files, stageAs: 'pe_plots/*'
 
     output:
-    path "report_pe_${modelName}.tex"
+    path "report_pe_${modelName}.md"
 
     script:
     """
-    sbpipe-step report-latex \
+    sbpipe-step report-markdown \
         --kind pe \
         --outputdir . \
         --plots-folder pe_plots \
         --model "${modelName}" \
         --prefix "report_pe_"
-    """
-}
-
-process SBPIPE_PDF_REPORT {
-    publishDir "${workOutdir}", mode: 'copy'
-
-    input:
-    path tex_file
-    path plot_files, stageAs: 'pe_plots/*'
-
-    output:
-    path "report_pe_${modelName}.pdf", optional: true
-
-    script:
-    """
-    sbpipe-step report-pdf \
-        --outputdir . \
-        --latex-file "${tex_file}"
     """
 }
 
@@ -453,6 +435,5 @@ workflow {
         .flatten()
         .collect()
 
-    ch_tex      = SBPIPE_PE_LATEX_REPORT(preproc_all.summary, ch_ple_det, ch_best_det, ch_plots)
-    SBPIPE_PDF_REPORT(ch_tex, ch_plots)
+    SBPIPE_PE_MARKDOWN_REPORT(preproc_all.summary, ch_ple_det, ch_best_det, ch_plots)
 }

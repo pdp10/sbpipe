@@ -175,7 +175,7 @@ process SBPIPE_SIM_PLOT_COMB {
     """
 }
 
-process SBPIPE_SIM_LATEX_REPORT {
+process SBPIPE_SIM_MARKDOWN_REPORT {
     publishDir "${workOutdir}", mode: 'copy'
 
     input:
@@ -183,34 +183,16 @@ process SBPIPE_SIM_LATEX_REPORT {
     path plot_files, stageAs: 'sim_plots/*'
 
     output:
-    path "report_sim_${modelName}.tex"
+    path "report_sim_${modelName}.md"
 
     script:
     """
-    sbpipe-step report-latex \
+    sbpipe-step report-markdown \
         --kind sim \
         --outputdir . \
         --plots-folder sim_plots \
         --model "${modelName}" \
         --prefix "report_sim_"
-    """
-}
-
-process SBPIPE_PDF_REPORT {
-    publishDir "${workOutdir}", mode: 'copy'
-
-    input:
-    path tex_file
-    path plot_files, stageAs: 'sim_plots/*'
-
-    output:
-    path "report_sim_${modelName}.pdf", optional: true
-
-    script:
-    """
-    sbpipe-step report-pdf \
-        --outputdir . \
-        --latex-file "${tex_file}"
     """
 }
 
@@ -230,6 +212,5 @@ workflow {
     ch_comb     = SBPIPE_SIM_PLOT_COMB(ch_var_csv)
     ch_plots    = ch_sep.mix(ch_comb).flatten().collect()
 
-    ch_tex      = SBPIPE_SIM_LATEX_REPORT(ch_stats, ch_plots)
-    SBPIPE_PDF_REPORT(ch_tex, ch_plots)
+    SBPIPE_SIM_MARKDOWN_REPORT(ch_stats, ch_plots)
 }

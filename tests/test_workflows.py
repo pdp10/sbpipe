@@ -53,6 +53,9 @@ def test_nextflow_workflows_dsl2_structure(workflow_file: str) -> None:
     assert "sbpipe-step " in content
     assert "sbpipe.pl" not in content
     assert "library(sbpiper)" not in content
+    assert "report-latex" not in content
+    assert "report-pdf" not in content
+    assert "report-markdown" in content
 
 
 @pytest.mark.parametrize(
