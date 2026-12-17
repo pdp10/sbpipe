@@ -31,7 +31,7 @@ sbpipe run sim -p workflows/params_sim.yaml --plot-format svg
 
 ## Resource Labels & Execution Reports
 
-Processes are tagged with `process_single` (1 CPU / 2 GB), `process_medium` (2 CPUs / 6 GB), or `process_high` (4 CPUs / 16 GB), with automatic retry (`maxRetries = 2`) and scaled memory/time on transient scheduler or OOM exits. Every run writes execution reports to `${params.outdir}/pipeline_info/` (`execution_report.html`, `execution_timeline.html`, `execution_trace.txt`).
+Processes are tagged with `process_single` (1 CPU / 1 GB), `process_medium` (2 CPUs / 3 GB), or `process_high` (2 CPUs / 6 GB), with automatic retry (`maxRetries = 2`) and scaled memory/time on transient scheduler or OOM exits. Every run writes execution reports to `${params.outdir}/pipeline_info/` (`execution_report.html`, `execution_timeline.html`, `execution_trace.txt`).
 
 ## Execution Profiles (Local, Containers, HPC, Google Cloud & AWS)
 
