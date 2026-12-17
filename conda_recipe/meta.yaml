@@ -1,18 +1,3 @@
-# This file is part of sbpipe.
-#
-# sbpipe is free software: you can redistribute it and/or modify
-# it under the terms of the GNU Lesser General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
-#
-# sbpipe is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU Lesser General Public License for more details.
-#
-# You should have received a copy of the GNU Lesser General Public License
-# along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
-
 {% set version = "5.0.0" %}
 
 package:
@@ -21,7 +6,7 @@ package:
 
 about:
   summary: Pipelines for systems modelling of biological networks
-  home: https://sbpipe.readthedocs.io
+  home: https://github.com/pdp10/sbpipe
   license: LGPL-3.0-or-later
   license_file: LICENSE
 
@@ -35,6 +20,7 @@ build:
   script: {{ PYTHON }} -m pip install . --no-deps --no-build-isolation
   entry_points:
     - sbpipe = sbpipe:main
+    - sbpipe-step = sbpipe.steps.cli:cli
     - sbpipe_move_datasets = sbpipe.sbpipe_move_datasets:main
     - sbpipe_cleanup = sbpipe.sbpipe_cleanup:main
 
@@ -51,14 +37,18 @@ requirements:
     - click >=8.1
     - pyyaml >=6.0
     - colorlog >=6.0
-    - snakemake >=8.0
+    - numpy >=2.0
+    - scipy >=1.14
+    - pandas >=2.2
+    - matplotlib-base >=3.9
 
 test:
   requires:
     - pytest >=8.0
   imports:
     - sbpipe
-    - sbpipe.snakemake
+    - sbpipe.analysis
+    - sbpipe.steps
     - sbpipe.simul
     - sbpipe.report
     - sbpipe.utils

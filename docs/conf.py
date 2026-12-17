@@ -29,7 +29,7 @@ import sys
 from pathlib import Path
 
 SBPIPE = Path(__file__).resolve().parent.parent
-sys.path.append(str(SBPIPE / "sbpipe"))
+sys.path.append(str(SBPIPE / "src"))
 
 
 # -- General configuration ------------------------------------------------
@@ -52,7 +52,7 @@ extensions = [
 
 # Document Python Code
 autoapi_type = 'python'
-autoapi_dirs = [str(SBPIPE / "sbpipe")]
+autoapi_dirs = [str(SBPIPE / "src" / "sbpipe")]
 
 
 # Add any paths that contain templates here, relative to this directory.
@@ -73,7 +73,7 @@ master_doc = 'index'
 project = "SBpipe"
 copyright = "2026, Piero Dalle Pezze"
 
-sbpipe_version = (SBPIPE / "sbpipe" / "VERSION").read_text(encoding="utf-8").splitlines()[0].strip()
+sbpipe_version = "5.0.0"
 # The short X.Y version.
 version = sbpipe_version
 # The full version, including alpha/beta/rc tags.

@@ -4,16 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sbpipe"
-dynamic = ["version"]
+version = "5.0.0"
 description = "Pipelines for systems modelling of biological networks."
-readme = "README.rst"
+readme = "README.md"
 license = "LGPL-3.0-or-later"
 license-files = ["LICENSE"]
 requires-python = ">=3.14"
 authors = [
     { name = "Piero Dalle Pezze", email = "piero.dallepezze@gmail.com" },
 ]
-keywords = ["simulation", "parameter-estimation", "modelling", "pipeline", "snakemake"]
+keywords = ["simulation", "parameter-estimation", "modelling", "pipeline", "nextflow", "systems-biology"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
@@ -25,47 +25,82 @@ classifiers = [
     "Programming Language :: Python :: 3 :: Only",
     "Topic :: Scientific/Engineering :: Bio-Informatics",
     "Topic :: Scientific/Engineering :: Medical Science Apps.",
+    "Typing :: Typed",
 ]
 dependencies = [
     "click>=8.1",
     "pyyaml>=6.0",
     "colorlog>=6.0",
-    "snakemake>=8.0",
+    "numpy>=2.0",
+    "scipy>=1.14",
+    "pandas>=2.2",
+    "matplotlib>=3.9",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
-]
-models = [
-    "numpy>=2.0",
-    "scipy>=1.14",
-    "pandas>=2.2",
+    "pytest-cov>=5.0",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "types-PyYAML>=6.0",
+    "build>=1.2",
+    "twine>=5.0",
 ]
 
 [project.urls]
-Homepage = "https://sbpipe.readthedocs.io"
+Homepage = "https://github.com/pdp10/sbpipe"
+Documentation = "https://sbpipe.readthedocs.io"
 Repository = "https://github.com/pdp10/sbpipe"
 Issues = "https://github.com/pdp10/sbpipe/issues"
+Changelog = "https://github.com/pdp10/sbpipe/blob/master/CHANGELOG.md"
 
 [project.scripts]
 sbpipe = "sbpipe:main"
+sbpipe-step = "sbpipe.steps.cli:cli"
 sbpipe_move_datasets = "sbpipe.sbpipe_move_datasets:main"
 sbpipe_cleanup = "sbpipe.sbpipe_cleanup:main"
 
-[tool.setuptools.dynamic]
-version = { file = "sbpipe/VERSION" }
+[tool.setuptools]
+package-dir = { "" = "src" }
 
 [tool.setuptools.packages.find]
+where = ["src"]
 include = ["sbpipe*"]
-exclude = ["docs*", "tests*", "sbpiper*", "sbpipe_snake*"]
 
 [tool.setuptools.package-data]
-sbpipe = ["logging_config.ini", "VERSION", "is_package_installed.r"]
+sbpipe = ["logging_config.ini", "py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-v"
 markers = [
-    "snakemake: integration tests requiring Snakemake, R/sbpiper, and model simulators",
+    "nextflow: integration tests requiring Nextflow and external model simulators",
 ]
+
+[tool.coverage.run]
+source = ["sbpipe"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
+
+[tool.ruff]
+line-length = 110
+target-version = "py314"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.14"
+mypy_path = "src"
+packages = ["sbpipe"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+disallow_untyped_defs = true
+check_untyped_defs = true
+ignore_missing_imports = true

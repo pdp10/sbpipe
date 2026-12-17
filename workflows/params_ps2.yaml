@@ -1,0 +1,8 @@
+simulator: "Copasi"
+model: "insulin_receptor_inhib_dbl_stoch_scan_InsulinPercent__IRbetaPercent.cps"
+scanned_par1: "InsulinPercent"
+scanned_par2: "IRbetaPercent"
+runs: 2
+sim_length: 5
+report_variables:
+  - "IR_beta_pY1146"

@@ -30,10 +30,11 @@ def test_cleanup_removes_artifacts_and_preserves_sources(tmp_path: Path) -> None
     (tmp_path / "pkg" / "backup.txt~").write_text("tmp", encoding="utf-8")
 
     copasi_dir = tmp_path / "tests" / "data" / "copasi"
-    for art in ("Results", "log", ".snakemake"):
+    for art in ("Results", "log", "work", ".nextflow"):
         d = copasi_dir / art
         d.mkdir(parents=True)
         (d / "dummy.txt").write_text("temp", encoding="utf-8")
+    (copasi_dir / ".nextflow.log").write_text("nf log", encoding="utf-8")
     models_dir = copasi_dir / "Models"
     models_dir.mkdir(parents=True)
     (models_dir / "model.cps").write_text("<COPASI/>", encoding="utf-8")
@@ -45,7 +46,9 @@ def test_cleanup_removes_artifacts_and_preserves_sources(tmp_path: Path) -> None
     assert not (tmp_path / "pkg" / "backup.txt~").exists()
     assert not (copasi_dir / "Results").exists()
     assert not (copasi_dir / "log").exists()
-    assert not (copasi_dir / ".snakemake").exists()
+    assert not (copasi_dir / "work").exists()
+    assert not (copasi_dir / ".nextflow").exists()
+    assert not (copasi_dir / ".nextflow.log").exists()
     # Sources and model files are preserved
     assert (tmp_path / "pkg" / "mod.py").exists()
     assert (models_dir / "model.cps").exists()

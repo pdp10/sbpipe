@@ -6,26 +6,25 @@ All tests are written using ``pytest``.
 Test Data Layout
 ----------------
 
-Test models and Snakemake-ready YAML configurations are consolidated under
-``tests/data/``:
+Test models and Nextflow parameter YAML files are consolidated under ``tests/data/``:
 
-- ``tests/data/copasi/`` — COPASI models and Snakemake configs (sim, ps1, ps2, pe)
-- ``tests/data/python/`` — Python ODE model and Snakemake config
-- ``tests/data/r/`` — R ODE/SDE/PDE/PE models and Snakemake configs
-- ``tests/data/java/`` — Java simulator model and Snakemake config
-- ``tests/data/octave/`` — GNU Octave model and Snakemake config
+- ``tests/data/copasi/`` — COPASI models and Nextflow configs (sim, ps1, ps2, pe)
+- ``tests/data/python/`` — Python ODE model and Nextflow config
+- ``tests/data/r/`` — R ODE/SDE/PDE/PE models and Nextflow configs
+- ``tests/data/java/`` — Java simulator model and Nextflow config
+- ``tests/data/octave/`` — GNU Octave model and Nextflow config
 
 Running Tests
 -------------
 
-Run the full test suite (unit tests + Snakemake integration tests if tools are installed)::
+Run the full test suite::
 
-    pytest
+    pytest --cov=sbpipe
 
-Run only unit tests (no external simulators/R/Snakemake required)::
+Run only unit tests (no Nextflow or external simulators required)::
 
-    pytest -m "not snakemake"
+    pytest -m "not nextflow"
 
-Run only Snakemake workflow integration tests::
+Run only Nextflow integration tests::
 
-    pytest -m snakemake
+    pytest -m nextflow

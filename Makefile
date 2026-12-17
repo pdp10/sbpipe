@@ -1,23 +1,26 @@
-# This file is part of sbpipe.
-#
-# sbpipe is free software: you can redistribute it and/or modify
-# it under the terms of the GNU Lesser General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
-#
-# sbpipe is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU Lesser General Public License for more details.
-#
-# You should have received a copy of the GNU Lesser General Public License
-# along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
-
-.PHONY: init test
+.PHONY: init lint format typecheck test build clean
 
 init:
 	pip install -e ".[dev]"
-	Rscript -e "install.packages('sbpiper', dep=TRUE, repos='https://cloud.r-project.org')"
+
+lint:
+	ruff check src tests
+	ruff format --check src tests
+	mypy src
+
+format:
+	ruff format src tests
+	ruff check --fix src tests
+
+typecheck:
+	mypy src
 
 test:
-	pytest
+	pytest --cov=sbpipe
+
+build:
+	python3 -m build
+
+clean:
+	rm -rf build dist *.egg-info .pytest_cache .mypy_cache .ruff_cache coverage.xml
+	sbpipe_cleanup

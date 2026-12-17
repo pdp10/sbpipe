@@ -31,18 +31,7 @@ def test_is_py_package_installed_success_and_missing() -> None:
     assert dependencies.is_py_package_installed("click") is True
     assert dependencies.is_py_package_installed("json") is True
     assert dependencies.is_py_package_installed("nonexistent_pkg_xyz_999") is False
-
-
-def test_is_r_package_installed_success_and_failures() -> None:
-    with patch("subprocess.run") as mock_run:
-        mock_run.return_value.stdout = "[1] TRUE\n"
-        assert dependencies.is_r_package_installed("sbpiper") is True
-
-        mock_run.return_value.stdout = "[1] FALSE\n"
-        assert dependencies.is_r_package_installed("sbpiper") is False
-
-    with patch("subprocess.run", side_effect=FileNotFoundError):
-        assert dependencies.is_r_package_installed("sbpiper") is False
+    assert not hasattr(dependencies, "is_r_package_installed")
 
 
 def test_io_helpers_success_and_failures(tmp_path: Path) -> None:

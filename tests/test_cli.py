@@ -97,21 +97,19 @@ def test_logging_helpers_success_and_fallbacks(tmp_path: Path, monkeypatch: pyte
         set_logger("INFO", nocolor=True)
 
 
-def test_sbpipe_function_flags_and_r_missing(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    with patch("sbpipe.run_cmd", side_effect=FileNotFoundError("no R")):
-        assert sbpipe(version=True, nocolor=True, quiet=True) == 0
-        assert "5.0.0" in capsys.readouterr().out
+def test_sbpipe_function_flags(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert sbpipe(version=True, nocolor=True, quiet=True) == 0
+    assert "5.0.0" in capsys.readouterr().out
 
-        assert sbpipe(logo=True, nocolor=True, verbose=True) == 0
-        assert "____" in capsys.readouterr().out
+    assert sbpipe(logo=True, nocolor=True, verbose=True) == 0
+    assert "____" in capsys.readouterr().out
 
-        assert sbpipe(license=True, nocolor=True, log_level="WARNING") == 0
-        assert "LGPLv3+" in capsys.readouterr().out
+    assert sbpipe(license=True, nocolor=True, log_level="WARNING") == 0
+    assert "LGPLv3+" in capsys.readouterr().out
 
-    with patch("sbpipe.run_cmd", return_value=(b"R version 4.4.0\n", b"")):
-        proj = tmp_path / "r_present_proj"
-        assert sbpipe(create_project=str(proj), nocolor=True) == 0
-        assert (proj / "Models").is_dir()
+    proj = tmp_path / "proj"
+    assert sbpipe(create_project=str(proj), nocolor=True) == 0
+    assert (proj / "Models").is_dir()
 
 
 def test_cli_click_successful_paths(tmp_path: Path) -> None:
@@ -119,7 +117,7 @@ def test_cli_click_successful_paths(tmp_path: Path) -> None:
 
     res_help = runner.invoke(main, ["-h"])
     assert res_help.exit_code == 0
-    assert "Snakemake" in res_help.output
+    assert "Nextflow" in res_help.output
 
     res_ver = runner.invoke(main, ["--version"])
     assert res_ver.exit_code == 0

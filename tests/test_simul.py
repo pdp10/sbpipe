@@ -30,7 +30,9 @@ def test_simul_report_sanitization_and_pe_collection(tmp_path: Path) -> None:
         assert not hasattr(sim, removed_method)
 
     rep = tmp_path / "header.csv"
-    rep.write_text("Time\tValues[k-1].InitialValue\tCompartments[C.1].InitialVolume\n0\t1\t2\n", encoding="utf-8")
+    rep.write_text(
+        "Time\tValues[k-1].InitialValue\tCompartments[C.1].InitialVolume\n0\t1\t2\n", encoding="utf-8"
+    )
     sim.replace_str_in_report(rep)
     assert rep.read_text(encoding="utf-8").splitlines()[0] == "Time\tk_1\tC_1"
 
