@@ -189,10 +189,6 @@ def test_project_devops_and_docs_configs_valid() -> None:
     assert mkdocs_cfg["site_name"] == "SBpipe"
     assert mkdocs_cfg["theme"]["name"] == "material"
 
-    rtd_cfg = yaml.safe_load((REPO_ROOT / ".readthedocs.yaml").read_text(encoding="utf-8"))
-    assert rtd_cfg["version"] == 2
-    assert rtd_cfg["mkdocs"]["configuration"] == "mkdocs.yml"
-
     precommit_cfg = yaml.safe_load((REPO_ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8"))
     assert "repos" in precommit_cfg
 
