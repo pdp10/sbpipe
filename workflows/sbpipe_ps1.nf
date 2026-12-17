@@ -3,7 +3,7 @@ nextflow.enable.dsl = 2
 
 /*
  * SBpipe Single Parameter Scan Workflow (Nextflow DSL2)
- * Usage: nextflow run workflows/sbpipe_ps1.nf -params-file workflows/params_ps1.yaml
+ * Usage: sbpipe run ps1 -p workflows/params_ps1.yaml
  */
 
 include {
@@ -12,19 +12,13 @@ include {
     SBPIPE_GEN_DATA
 } from './modules/common'
 
-def isCopasi   = params.simulator == 'Copasi'
-def copasiFlag = isCopasi ? '--copasi' : '--no-copasi'
-def plotFormat = (params.plot_format ?: 'png').toString().toLowerCase()
-def modelFile  = file("${params.models_dir}/${params.model}")
-def modelName  = modelFile.baseName
-def modelExt   = ".${modelFile.extension}"
-def workOutdir = "${params.outdir}/${modelName}"
-
 process SBPIPE_PS1_POSTPROC {
-    publishDir "${workOutdir}/ps1_postproc", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}/ps1_postproc" }, mode: 'copy'
 
     input:
     tuple val(rep), path(raw_csv)
+    val model_name
+    val copasi_flag
 
     output:
     tuple val(rep), path("postproc_out/*.csv")
@@ -34,22 +28,24 @@ process SBPIPE_PS1_POSTPROC {
     mkdir -p postproc_out
     sbpipe-step ps1-postproc \
         --infile "${raw_csv}" \
-        --outfile "postproc_out/${modelName}_${rep}.csv" \
+        --outfile "postproc_out/${model_name}_${rep}.csv" \
         --scanned-par "${params.scanned_par}" \
         --sim-intervals ${params.simulate__intervals} \
         --ps1-intervals ${params.levels_number} \
-        ${copasiFlag}
+        ${copasi_flag}
     """
 }
 
 process SBPIPE_PS1_PLOT {
-    publishDir "${workOutdir}/ps1_plots", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}/ps1_plots" }, mode: 'copy'
 
     input:
     tuple val(rep), path(level_csvs, stageAs: 'postproc_in/*')
+    val model_name
+    val plot_format
 
     output:
-    path "*.${plotFormat}"
+    path "*.${plot_format}"
 
     script:
     def inhibFlag = params.ps1_knock_down_only ? '--inhibition-only' : '--no-inhibition-only'
@@ -57,7 +53,7 @@ process SBPIPE_PS1_PLOT {
     def homogFlag = params.homogeneous_lines   ? '--homogeneous-lines' : '--no-homogeneous-lines'
     """
     sbpipe-step ps1-plot \
-        --model "${modelName}" \
+        --model "${model_name}" \
         --inputdir postproc_in \
         --outputdir . \
         --repeat "${rep}" \
@@ -69,18 +65,19 @@ process SBPIPE_PS1_PLOT {
         ${homogFlag} \
         --xaxis-label "${params.xaxis_label}" \
         --yaxis-label "${params.yaxis_label}" \
-        --plot-format "${plotFormat}"
+        --plot-format "${plot_format}"
     """
 }
 
 process SBPIPE_PS1_MARKDOWN_REPORT {
-    publishDir "${workOutdir}", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}" }, mode: 'copy'
 
     input:
     path plot_files, stageAs: 'ps1_plots/*'
+    val model_name
 
     output:
-    path "report_ps1_${modelName}.md"
+    path "report_ps1_${model_name}.md"
 
     script:
     """
@@ -88,21 +85,28 @@ process SBPIPE_PS1_MARKDOWN_REPORT {
         --kind ps1 \
         --outputdir . \
         --plots-folder ps1_plots \
-        --model "${modelName}" \
+        --model "${model_name}" \
         --prefix "report_ps1_" \
         --scanned-par "${params.scanned_par}"
     """
 }
 
 workflow {
+    def isCopasi   = params.simulator == 'Copasi'
+    def copasiFlag = isCopasi ? '--copasi' : '--no-copasi'
+    def plotFormat = (params.plot_format ?: 'png').toString().toLowerCase()
+    def modelFile  = file("${params.models_dir}/${params.model}")
+    def modelName  = modelFile.baseName
+    def modelExt   = ".${modelFile.extension}"
+
     ch_model   = Channel.value(modelFile)
     ch_repeats = Channel.of(1..(params.runs as int))
 
     ch_check    = SBPIPE_MODEL_CHECKING(ch_model, modelName, 'Scan', copasiFlag, 'ps1_checking')
     ch_preproc  = SBPIPE_PREPROC(ch_repeats.combine(ch_model).combine(ch_check), modelName, modelExt, copasiFlag, 'ps1_preproc')
     ch_raw      = SBPIPE_GEN_DATA(ch_preproc, modelName, copasiFlag, 'ps1_preproc')
-    ch_postproc = SBPIPE_PS1_POSTPROC(ch_raw)
-    ch_plots    = SBPIPE_PS1_PLOT(ch_postproc).flatten().collect()
+    ch_postproc = SBPIPE_PS1_POSTPROC(ch_raw, modelName, copasiFlag)
+    ch_plots    = SBPIPE_PS1_PLOT(ch_postproc, modelName, plotFormat).flatten().collect()
 
-    SBPIPE_PS1_MARKDOWN_REPORT(ch_plots)
+    SBPIPE_PS1_MARKDOWN_REPORT(ch_plots, modelName)
 }

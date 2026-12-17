@@ -16,8 +16,9 @@ All notable changes to SBpipe are documented in this file.
 - Industry-standard `src/sbpipe/` layout with PEP 621 `pyproject.toml`, PEP 561 `py.typed`, `ruff`, and `mypy` configuration.
 - Configurable plot output formats (`png` default, `svg`, `pdf`) across `sbpipe.analysis`, `sbpipe-step`, and all Nextflow workflows.
 - `csv_to_markdown_table()` and `--stats-file` support embedding summary CSVs directly into `report_sim_*.md` and `report_pe_*.md`.
-- `workflows/nextflow_schema.json` (Draft 2020-12 JSON Schema) for parameter validation.
-- `Dockerfile`, `.dockerignore`, GHCR container release publishing, and Nextflow `docker`/`singularity`/`apptainer` profiles.
+- `workflows/nextflow_schema.json` (Draft 2020-12 JSON Schema) for parameter validation, bundled inside the wheel alongside all Nextflow workflows (`sbpipe validate-params` and `sbpipe run`).
+- Multi-stage `Dockerfile` (lightweight default runtime + optional `--target copasi` image with `CopasiSE` and `python-copasi`), `.dockerignore`, GHCR container release publishing, and Nextflow `docker`/`singularity`/`apptainer` profiles.
+- `CITATION.cff`, `SECURITY.md`, GitHub issue/PR templates, and `bump-my-version` single-source release version configuration.
 - Modern PyPI `python-copasi` (`COPASI.CRootContainer`) preference with legacy `CCopasiRootContainer` fallback.
 - MkDocs Material documentation (`mkdocs.yml`, `docs/`) with `mkdocstrings` API reference and GitHub Pages deployment (`docs.yml`).
 - GitHub Actions CI (`ci.yml` including end-to-end Nextflow simulation execution), Release CD (`release.yml`), `.pre-commit-config.yaml`, and `.github/dependabot.yml`.

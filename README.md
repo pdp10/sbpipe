@@ -15,7 +15,7 @@
   - `workflows/sbpipe_ps1.nf` — Single-parameter scans
   - `workflows/sbpipe_ps2.nf` — Double-parameter scans
   - `workflows/sbpipe_pe.nf` — Parameter estimation, sampled 1D/2D PLE, density, and PCA analysis
-- **Unified Click CLI**: Single `sbpipe` entry point with subcommands (`create-project`, `move-datasets`, `cleanup`, `step`, `logo`, `license`).
+- **Unified Click CLI**: Single `sbpipe` entry point with subcommands (`create-project`, `validate-params`, `run`, `move-datasets`, `cleanup`, `step`, `logo`, `license`). Workflows are bundled inside the Python package.
 - **Simulator Flexibility**: Supports COPASI (`CopasiSE`, with optional `python-copasi` / `copasi-basico` model checking) and models written in Python (or wrapped via Python for R, Java, Octave, etc.).
 - **Containers & HPC Profiles**: Ready-to-run `Dockerfile` and Nextflow profiles (`standard`, `docker`, `singularity`, `apptainer`, `slurm`, `sge`, `lsf`).
 
@@ -47,20 +47,20 @@ Create a project directory structure:
 sbpipe create-project my_project
 ```
 
-Run a Nextflow workflow:
+Validate parameters and run a bundled Nextflow workflow:
 
 ```bash
-nextflow run workflows/sbpipe_sim.nf -params-file workflows/params_sim.yaml
-nextflow run workflows/sbpipe_ps1.nf -params-file workflows/params_ps1.yaml
-nextflow run workflows/sbpipe_ps2.nf -params-file workflows/params_ps2.yaml
-nextflow run workflows/sbpipe_pe.nf  -params-file workflows/params_pe.yaml
+sbpipe validate-params workflows/params_sim.yaml
+sbpipe run sim -p workflows/params_sim.yaml
+sbpipe run ps1 -p workflows/params_ps1.yaml
+sbpipe run ps2 -p workflows/params_ps2.yaml
+sbpipe run pe  -p workflows/params_pe.yaml
 ```
 
 Override plot format (`png`, `svg`, or `pdf`) or select a container/HPC profile:
 
 ```bash
-nextflow run workflows/sbpipe_sim.nf -params-file workflows/params_sim.yaml --plot_format svg
-nextflow run workflows/sbpipe_sim.nf -params-file workflows/params_sim.yaml -profile slurm,apptainer
+sbpipe run sim -p workflows/params_sim.yaml --plot-format svg --profile slurm,apptainer
 ```
 
 ## Development & Testing

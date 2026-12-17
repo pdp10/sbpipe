@@ -1,0 +1,14 @@
+simulator: "Python"
+model: "insulin_receptor_pe.py"
+round: 1
+runs: 4
+best_fits_percent: 75
+data_point_num: 33
+plot_2d_66cl_corr: true
+plot_2d_95cl_corr: true
+plot_2d_99cl_corr: true
+plot_2d_all_corr: false
+logspace: true
+scientific_notation: true
+report_variables: ["k1", "k2", "k3"]
+exp_dataset: ["insulin_receptor_dataset.csv"]

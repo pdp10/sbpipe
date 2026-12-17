@@ -3,7 +3,7 @@
  */
 
 process SBPIPE_MODEL_CHECKING {
-    publishDir "${params.outdir}/${model_name}/${publish_subdir}", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}/${publish_subdir}" }, mode: 'copy'
 
     input:
     path model
@@ -26,7 +26,7 @@ process SBPIPE_MODEL_CHECKING {
 }
 
 process SBPIPE_PREPROC {
-    publishDir "${params.outdir}/${model_name}/${publish_subdir}", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}/${publish_subdir}" }, mode: 'copy'
 
     input:
     tuple val(rep), path(model), path(check_file)
@@ -48,7 +48,7 @@ process SBPIPE_PREPROC {
 }
 
 process SBPIPE_GEN_DATA {
-    publishDir "${params.outdir}/${model_name}/${publish_subdir}", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}/${publish_subdir}" }, mode: 'copy'
 
     input:
     tuple val(rep), path(rep_model)
@@ -68,7 +68,7 @@ process SBPIPE_GEN_DATA {
 }
 
 process SBPIPE_GEN_DATA_WITH_DATASETS {
-    publishDir "${params.outdir}/${model_name}/${publish_subdir}", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}/${publish_subdir}" }, mode: 'copy'
 
     input:
     tuple val(rep), path(rep_model)

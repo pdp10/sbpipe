@@ -1,0 +1,28 @@
+name: Bug Report
+description: Report a bug or unexpected behaviour in SBpipe
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clearly describe what went wrong and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: Include the command, YAML parameter file, and minimal model snippet if possible.
+      placeholder: |
+        1. Run `sbpipe run sim -p params.yaml`
+        2. Observe error ...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Output of `sbpipe --version`, `python --version`, and `nextflow -version`.
+    validations:
+      required: true

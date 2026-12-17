@@ -341,3 +341,440 @@ def test_step_cli_end_to_end_and_failures(tmp_path: Path) -> None:
     # Removed LaTeX/PDF subcommands fail cleanly
     assert runner.invoke(step_cli.cli, ["report-latex"]).exit_code == 2
     assert runner.invoke(step_cli.cli, ["report-pdf"]).exit_code == 2
+
+
+def test_step_cli_ps1_ps2_pe_with_synthetic_python_models(tmp_path: Path) -> None:
+    """Exercise all ps1, ps2, and pe sbpipe-step subcommands using the synthetic Python test models."""
+    from tests.conftest import TEST_DATA_DIR
+
+    runner = CliRunner()
+    py_models = TEST_DATA_DIR / "python" / "Models"
+
+    # --- PS1 end-to-end via sbpipe-step ---
+    ps1_work = tmp_path / "ps1"
+    ps1_rep = ps1_work / "preproc" / "insulin_receptor_ps1_1.py"
+    assert (
+        runner.invoke(
+            step_cli.cli,
+            [
+                "preproc",
+                "--infile",
+                str(py_models / "insulin_receptor_ps1.py"),
+                "--outfile",
+                str(ps1_rep),
+                "--no-copasi",
+            ],
+        ).exit_code
+        == 0
+    )
+    assert (
+        runner.invoke(step_cli.cli, ["generate-data", "--infile", str(ps1_rep), "--no-copasi"]).exit_code == 0
+    )
+    ps1_post = ps1_work / "postproc"
+    assert (
+        runner.invoke(
+            step_cli.cli,
+            [
+                "ps1-postproc",
+                "--infile",
+                str(ps1_work / "preproc" / "insulin_receptor_ps1_1.csv"),
+                "--outfile",
+                str(ps1_post / "insulin_receptor_ps1_1.csv"),
+                "--scanned-par",
+                "IR_beta",
+                "--sim-intervals",
+                "10",
+                "--ps1-intervals",
+                "4",
+                "--no-copasi",
+            ],
+        ).exit_code
+        == 0
+    )
+    ps1_plots = ps1_work / "ps1_plots"
+    assert (
+        runner.invoke(
+            step_cli.cli,
+            [
+                "ps1-plot",
+                "--model",
+                "insulin_receptor_ps1",
+                "--inputdir",
+                str(ps1_post),
+                "--outputdir",
+                str(ps1_plots),
+                "--repeat",
+                "1",
+                "--levels-number",
+                "4",
+                "--plot-format",
+                "png",
+            ],
+        ).exit_code
+        == 0
+    )
+    assert list(ps1_plots.glob("*.png"))
+    assert (
+        runner.invoke(
+            step_cli.cli,
+            [
+                "report-markdown",
+                "--kind",
+                "ps1",
+                "--outputdir",
+                str(ps1_work),
+                "--plots-folder",
+                "ps1_plots",
+                "--model",
+                "insulin_receptor_ps1",
+                "--prefix",
+                "report_ps1_",
+                "--scanned-par",
+                "IR_beta",
+            ],
+        ).exit_code
+        == 0
+    )
+    assert (ps1_work / "report_ps1_insulin_receptor_ps1.md").is_file()
+
+    # --- PS2 end-to-end via sbpipe-step ---
+    ps2_work = tmp_path / "ps2"
+    ps2_rep = ps2_work / "preproc" / "insulin_receptor_ps2_1.py"
+    assert (
+        runner.invoke(
+            step_cli.cli,
+            [
+                "preproc",
+                "--infile",
+                str(py_models / "insulin_receptor_ps2.py"),
+                "--outfile",
+                str(ps2_rep),
+                "--no-copasi",
+            ],
+        ).exit_code
+        == 0
+    )
+    assert (
+        runner.invoke(step_cli.cli, ["generate-data", "--infile", str(ps2_rep), "--no-copasi"]).exit_code == 0
+    )
+    ps2_post = ps2_work / "postproc"
+    assert (
+        runner.invoke(
+            step_cli.cli,
+            [
+                "ps2-postproc",
+                "--infile",
+                str(ps2_work / "preproc" / "insulin_receptor_ps2_1.csv"),
+                "--outfile",
+                str(ps2_post / "insulin_receptor_ps2_1.csv"),
+                "--sim-length",
+                "2",
+                "--no-copasi",
+            ],
+        ).exit_code
+        == 0
+    )
+    ps2_plots = ps2_work / "ps2_plots"
+    assert (
+        runner.invoke(
+            step_cli.cli,
+            [
+                "ps2-plot",
+                "--model",
+                "insulin_receptor_ps2",
+                "--scanned-par1",
+                "InsulinPercent",
+                "--scanned-par2",
+                "IRbetaPercent",
+                "--inputdir",
+                str(ps2_post),
+                "--outputdir",
+                str(ps2_plots),
+                "--repeat",
+                "1",
+                "--plot-format",
+                "png",
+            ],
+        ).exit_code
+        == 0
+    )
+    assert list(ps2_plots.glob("*.png"))
+    assert (
+        runner.invoke(
+            step_cli.cli,
+            [
+                "report-markdown",
+                "--kind",
+                "ps2",
+                "--outputdir",
+                str(ps2_work),
+                "--plots-folder",
+                "ps2_plots",
+                "--model",
+                "insulin_receptor_ps2",
+                "--prefix",
+                "report_ps2_",
+                "--scanned-par1",
+                "InsulinPercent",
+                "--scanned-par2",
+                "IRbetaPercent",
+            ],
+        ).exit_code
+        == 0
+    )
+    assert (ps2_work / "report_ps2_insulin_receptor_ps2.md").is_file()
+
+    # --- PE end-to-end via sbpipe-step ---
+    pe_work = tmp_path / "pe"
+    pe_post = pe_work / "postproc"
+    for rep in range(1, 5):
+        pe_rep = pe_work / "preproc" / f"insulin_receptor_pe_{rep}.py"
+        assert (
+            runner.invoke(
+                step_cli.cli,
+                [
+                    "preproc",
+                    "--infile",
+                    str(py_models / "insulin_receptor_pe.py"),
+                    "--outfile",
+                    str(pe_rep),
+                    "--no-copasi",
+                ],
+            ).exit_code
+            == 0
+        )
+        assert (
+            runner.invoke(step_cli.cli, ["generate-data", "--infile", str(pe_rep), "--no-copasi"]).exit_code
+            == 0
+        )
+        assert (
+            runner.invoke(
+                step_cli.cli,
+                [
+                    "pe-postproc",
+                    "--infile",
+                    str(pe_work / "preproc" / f"insulin_receptor_pe_{rep}.csv"),
+                    "--outfile",
+                    str(pe_post / f"insulin_receptor_pe_{rep}.csv"),
+                    "--no-copasi",
+                ],
+            ).exit_code
+            == 0
+        )
+
+    assert (
+        runner.invoke(
+            step_cli.cli,
+            [
+                "pe-collect",
+                "--inputdir",
+                str(pe_post),
+                "--outputdir",
+                str(pe_work),
+                "--best-fits-file",
+                "final_estim_collection.csv",
+                "--all-fits-file",
+                "all_estim_collection.csv",
+                "--no-copasi",
+            ],
+        ).exit_code
+        == 0
+    )
+    summary_csv = pe_work / "param_estim_summary.csv"
+    assert (
+        runner.invoke(
+            step_cli.cli,
+            [
+                "pe-preproc",
+                "--filename",
+                str(pe_work / "final_estim_collection.csv"),
+                "--param",
+                "k1",
+                "--param",
+                "k2",
+                "--param",
+                "k3",
+                "--logspace",
+                "--best-fits",
+            ],
+        ).exit_code
+        == 0
+    )
+    assert (
+        runner.invoke(
+            step_cli.cli,
+            [
+                "pe-preproc",
+                "--filename",
+                str(pe_work / "all_estim_collection.csv"),
+                "--param",
+                "k1",
+                "--param",
+                "k2",
+                "--param",
+                "k3",
+                "--logspace",
+                "--all-fits",
+                "--data-point-num",
+                "33",
+                "--summary-file",
+                str(summary_csv),
+            ],
+        ).exit_code
+        == 0
+    )
+
+    pe_plots = pe_work / "pe_plots"
+    best_log = pe_work / "final_estim_collection_log10.csv"
+    all_log = pe_work / "all_estim_collection_log10.csv"
+
+    assert (
+        runner.invoke(
+            step_cli.cli,
+            [
+                "pe-ple",
+                "--model",
+                "insulin_receptor_pe",
+                "--filename",
+                str(all_log),
+                "--parameter",
+                "k1",
+                "--plots-dir",
+                str(pe_plots),
+                "--summary-file",
+                str(summary_csv),
+                "--plot-format",
+                "png",
+            ],
+        ).exit_code
+        == 0
+    )
+    ple_details = pe_work / "param_estim_details.csv"
+    assert (
+        runner.invoke(
+            step_cli.cli,
+            ["pe-ple-combine", "--plots-dir", str(pe_plots), "--outfile", str(ple_details)],
+        ).exit_code
+        == 0
+    )
+    assert (
+        runner.invoke(
+            step_cli.cli,
+            [
+                "pe-density",
+                "--model",
+                "insulin_receptor_pe",
+                "--filename",
+                str(best_log),
+                "--parameter",
+                "k1",
+                "--plots-dir",
+                str(pe_plots),
+                "--thres",
+                "BestFits",
+                "--best-fits-percent",
+                "75",
+                "--plot-format",
+                "png",
+            ],
+        ).exit_code
+        == 0
+    )
+    best_details = pe_work / "param_estim_best_fits_details.csv"
+    assert (
+        runner.invoke(
+            step_cli.cli,
+            ["pe-best-fits-combine", "--plots-dir", str(pe_plots), "--outfile", str(best_details)],
+        ).exit_code
+        == 0
+    )
+    assert (
+        runner.invoke(
+            step_cli.cli,
+            [
+                "pe-pca",
+                "--model",
+                "insulin_receptor_pe",
+                "--filename",
+                str(best_log),
+                "--plots-dir",
+                str(pe_plots),
+                "--best-fits-percent",
+                "75",
+                "--plot-format",
+                "png",
+            ],
+        ).exit_code
+        == 0
+    )
+    assert (
+        runner.invoke(
+            step_cli.cli,
+            [
+                "pe-2d-ple",
+                "--model",
+                "insulin_receptor_pe",
+                "--filename",
+                str(best_log),
+                "--parameter1",
+                "k1",
+                "--parameter2",
+                "k2",
+                "--plots-dir",
+                str(pe_plots),
+                "--thres",
+                "BestFits",
+                "--best-fits-percent",
+                "75",
+                "--plot-format",
+                "png",
+            ],
+        ).exit_code
+        == 0
+    )
+    assert (
+        runner.invoke(
+            step_cli.cli,
+            [
+                "pe-objval",
+                "--model",
+                "insulin_receptor_pe",
+                "--filename",
+                str(all_log),
+                "--plots-dir",
+                str(pe_plots),
+                "--plot-format",
+                "png",
+            ],
+        ).exit_code
+        == 0
+    )
+    assert (
+        runner.invoke(
+            step_cli.cli,
+            [
+                "report-markdown",
+                "--kind",
+                "pe",
+                "--outputdir",
+                str(pe_work),
+                "--plots-folder",
+                "pe_plots",
+                "--model",
+                "insulin_receptor_pe",
+                "--prefix",
+                "report_pe_",
+                "--stats-file",
+                str(summary_csv),
+                "--stats-file",
+                str(ple_details),
+                "--stats-file",
+                str(best_details),
+            ],
+        ).exit_code
+        == 0
+    )
+    pe_md = (pe_work / "report_pe_insulin_receptor_pe.md").read_text(encoding="utf-8")
+    assert "## Summary Statistics" in pe_md
+    assert "param estim summary" in pe_md
+    assert ".png" in pe_md

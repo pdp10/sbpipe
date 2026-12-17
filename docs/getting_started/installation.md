@@ -43,10 +43,10 @@ You can also build the image locally from the repository root:
 docker build -t sbpipe:5.0.0 .
 ```
 
-To include `python-copasi` bindings inside the image:
+To build the COPASI-enabled variant with `CopasiSE` and `python-copasi` pre-installed:
 
 ```bash
-docker build --build-arg INSTALL_PYTHON_COPASI=true -t sbpipe:5.0.0 .
+docker build --target copasi -t sbpipe:5.0.0-copasi .
 ```
 
 ## Verify Installation

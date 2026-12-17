@@ -146,10 +146,25 @@ def test_consolidated_nextflow_configs_are_valid(config_path: Path) -> None:
 
 
 def test_project_devops_and_docs_configs_valid() -> None:
+    import tomllib
+
+    from sbpipe import workflows as wf_mod
+
+    # Bundled workflow discovery & command building
+    wf_dir = wf_mod.get_workflows_dir()
+    assert (wf_dir / "nextflow.config").is_file()
+    assert wf_mod.get_schema_path().is_file()
+    with pytest.raises(ValueError, match="Unsupported workflow kind"):
+        wf_mod.build_nextflow_command("unknown", WORKFLOWS_DIR / "params_sim.yaml")
+    with pytest.raises(FileNotFoundError):
+        wf_mod.validate_params_file(WORKFLOWS_DIR / "does_not_exist.yaml")
+
     dockerfile = REPO_ROOT / "Dockerfile"
     assert dockerfile.is_file()
     docker_text = dockerfile.read_text(encoding="utf-8")
-    assert "FROM python:3.14-slim" in docker_text
+    assert "FROM python:3.14-slim AS base" in docker_text
+    assert "FROM base AS copasi" in docker_text
+    assert "FROM base AS runtime" in docker_text
     assert "USER sbpipe" in docker_text
 
     mkdocs_cfg = yaml.safe_load((REPO_ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
@@ -166,6 +181,23 @@ def test_project_devops_and_docs_configs_valid() -> None:
     for wf_name in ("ci.yml", "release.yml", "docs.yml"):
         wf_cfg = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / wf_name).read_text(encoding="utf-8"))
         assert "jobs" in wf_cfg
+
+    # Community & citation files
+    cff = yaml.safe_load((REPO_ROOT / "CITATION.cff").read_text(encoding="utf-8"))
+    assert cff["cff-version"] == "1.2.0"
+    assert cff["version"] == "5.0.0"
+    assert (REPO_ROOT / "SECURITY.md").is_file()
+    assert (REPO_ROOT / ".github" / "PULL_REQUEST_TEMPLATE.md").is_file()
+    for tmpl in ("bug_report.yml", "feature_request.yml"):
+        tmpl_cfg = yaml.safe_load(
+            (REPO_ROOT / ".github" / "ISSUE_TEMPLATE" / tmpl).read_text(encoding="utf-8")
+        )
+        assert "body" in tmpl_cfg
+
+    # Single-source bumpversion configuration in pyproject.toml
+    pyproject_cfg = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    assert pyproject_cfg["tool"]["mypy"]["strict"] is True
+    assert pyproject_cfg["tool"]["bumpversion"]["current_version"] == "5.0.0"
 
     # Ensure legacy Sphinx / Snakemake artifacts are removed
     assert not (REPO_ROOT / "docs" / "sbpipe.pdf").exists()

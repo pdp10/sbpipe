@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+title: "SBpipe: Pipelines for systems modelling of biological networks"
+message: "If you use SBpipe in your research, please cite the article below."
+type: software
+version: "5.0.0"
+license: LGPL-3.0-or-later
+repository-code: "https://github.com/pdp10/sbpipe"
+url: "https://pdp10.github.io/sbpipe/"
+authors:
+  - family-names: "Dalle Pezze"
+    given-names: "Piero"
+preferred-citation:
+  type: article
+  title: "SBpipe: a collection of pipelines for automating repetitive simulation and analysis tasks"
+  authors:
+    - family-names: "Dalle Pezze"
+      given-names: "Piero"
+    - family-names: "Le Novère"
+      given-names: "Nicolas"
+  journal: "BMC Systems Biology"
+  volume: 11
+  issue: 1
+  start: 46
+  year: 2017
+  doi: "10.1186/s12918-017-0423-3"
+  url: "https://doi.org/10.1186/s12918-017-0423-3"

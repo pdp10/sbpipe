@@ -64,3 +64,14 @@
         - markdown_report_ps1
         - markdown_report_ps2
         - markdown_report_pe
+
+## Workflow Discovery & Validation (`sbpipe.workflows`)
+
+::: sbpipe.workflows
+    options:
+      members:
+        - get_workflows_dir
+        - get_schema_path
+        - validate_params_file
+        - build_nextflow_command
+        - launch_workflow

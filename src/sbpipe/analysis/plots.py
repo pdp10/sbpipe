@@ -44,7 +44,7 @@ def normalise_vec(vec: np.ndarray | pd.Series | list[float], na_rm: bool = True)
     span = vmax - vmin
     if span == 0.0:
         return np.zeros_like(arr, dtype=float)
-    return (arr - vmin) / span
+    return np.asarray((arr - vmin) / span, dtype=float)
 
 
 def _get_ax(ax: Axes | None) -> Axes:

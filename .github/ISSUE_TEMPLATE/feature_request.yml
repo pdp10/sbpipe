@@ -1,0 +1,18 @@
+name: Feature Request
+description: Propose a new feature or enhancement for SBpipe
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Motivation
+      description: Describe the use case or workflow problem you want to solve.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the CLI, workflow, or analysis behaviour you have in mind.
+    validations:
+      required: true

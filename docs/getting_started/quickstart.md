@@ -29,21 +29,32 @@ report_variables:
   - "IR_beta_pY1146"
 ```
 
-## 3. Run a Nextflow Workflow
+## 3. Validate & Run a Nextflow Workflow
+
+Validate your parameter file against `nextflow_schema.json`:
+
+```bash
+sbpipe validate-params params_sim.yaml
+```
+
+Launch the bundled Nextflow DSL2 workflow directly via `sbpipe run`:
+
+```bash
+sbpipe run sim -p params_sim.yaml
+```
+
+Override plot format or container/HPC profiles directly:
+
+```bash
+sbpipe run sim -p params_sim.yaml --plot-format svg --profile slurm,apptainer
+```
+
+You can also invoke Nextflow directly if preferred:
 
 ```bash
 nextflow run /path/to/sbpipe/workflows/sbpipe_sim.nf \
     -c /path/to/sbpipe/workflows/nextflow.config \
     -params-file params_sim.yaml
-```
-
-Override any parameter on the command line, for instance generating SVG figures:
-
-```bash
-nextflow run /path/to/sbpipe/workflows/sbpipe_sim.nf \
-    -c /path/to/sbpipe/workflows/nextflow.config \
-    -params-file params_sim.yaml \
-    --plot_format svg
 ```
 
 ## 4. Inspect Outputs

@@ -36,6 +36,7 @@ requirements:
     - python >=3.14
     - click >=8.1
     - pyyaml >=6.0
+    - jsonschema >=4.19
     - colorlog >=6.0
     - numpy >=2.0
     - scipy >=1.14

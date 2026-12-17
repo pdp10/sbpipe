@@ -3,7 +3,7 @@ nextflow.enable.dsl = 2
 
 /*
  * SBpipe Parameter Estimation Workflow (Nextflow DSL2)
- * Usage: nextflow run workflows/sbpipe_pe.nf -params-file workflows/params_pe.yaml
+ * Usage: sbpipe run pe -p workflows/params_pe.yaml
  */
 
 include {
@@ -12,63 +12,35 @@ include {
     SBPIPE_GEN_DATA_WITH_DATASETS
 } from './modules/common'
 
-def isCopasi     = params.simulator == 'Copasi'
-def copasiFlag   = isCopasi ? '--copasi' : '--no-copasi'
-def logFlag      = params.logspace ? '--logspace' : '--no-logspace'
-def sciFlag      = params.scientific_notation ? '--scientific-notation' : '--no-scientific-notation'
-def plotFormat   = (params.plot_format ?: 'png').toString().toLowerCase()
-def modelFile    = file("${params.models_dir}/${params.model}")
-def modelName    = modelFile.baseName
-def modelExt     = ".${modelFile.extension}"
-def workOutdir   = "${params.outdir}/${modelName}"
-def variables    = (params.report_variables as List)
-def paramFlags   = variables.collect { "--param \"${it}\"" }.join(' ')
-def expDatasets  = (params.exp_dataset instanceof List ? params.exp_dataset : (params.exp_dataset ? [params.exp_dataset] : []))
-def expFiles     = expDatasets.collect { file("${params.models_dir}/${it}") }
-
-def pairs2d = []
-for (int i = 0; i < variables.size(); i++) {
-    for (int j = i + 1; j < variables.size(); j++) {
-        pairs2d << [variables[i], variables[j]]
-    }
-}
-
-def densityThresholds = ['CL66', 'CL95', 'CL99']
-if (params.plot_2d_all_corr) {
-    densityThresholds << 'All'
-}
-
-def ple2dThresholds = []
-if (params.plot_2d_66cl_corr) { ple2dThresholds << 'CL66' }
-if (params.plot_2d_95cl_corr) { ple2dThresholds << 'CL95' }
-if (params.plot_2d_99cl_corr) { ple2dThresholds << 'CL99' }
-if (params.plot_2d_all_corr)  { ple2dThresholds << 'All'  }
-
 process SBPIPE_PE_POSTPROC {
-    publishDir "${workOutdir}/pe_postproc", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}/pe_postproc" }, mode: 'copy'
 
     input:
     tuple val(rep), path(raw_csv)
+    val model_name
+    val copasi_flag
 
     output:
-    path "${modelName}_${rep}.csv"
+    path "${model_name}_${rep}.csv"
 
     script:
     """
     mkdir -p postproc_out
     sbpipe-step pe-postproc \
         --infile "${raw_csv}" \
-        --outfile "postproc_out/${modelName}_${rep}.csv" \
-        ${copasiFlag}
-    mv "postproc_out/${modelName}_${rep}.csv" "${modelName}_${rep}.csv"
+        --outfile "postproc_out/${model_name}_${rep}.csv" \
+        ${copasi_flag}
+    mv "postproc_out/${model_name}_${rep}.csv" "${model_name}_${rep}.csv"
     """
 }
 
 process SBPIPE_PE_COLLECT {
-    publishDir "${workOutdir}", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}" }, mode: 'copy'
 
     input:
     path postproc_csvs, stageAs: 'postproc_in/*'
+    val model_name
+    val copasi_flag
 
     output:
     path "final_estim_collection.csv", emit: best_fits
@@ -81,15 +53,18 @@ process SBPIPE_PE_COLLECT {
         --outputdir . \
         --best-fits-file final_estim_collection.csv \
         --all-fits-file all_estim_collection.csv \
-        ${copasiFlag}
+        ${copasi_flag}
     """
 }
 
 process SBPIPE_PE_PREPROC_BEST {
-    publishDir "${workOutdir}", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}" }, mode: 'copy'
 
     input:
     path best_fits
+    val model_name
+    val param_flags
+    val log_flag
 
     output:
     path "${params.logspace ? 'final_estim_collection_log10.csv' : 'final_estim_collection.csv'}"
@@ -99,8 +74,8 @@ process SBPIPE_PE_PREPROC_BEST {
     cp "${best_fits}" work_best.csv
     sbpipe-step pe-preproc \
         --filename work_best.csv \
-        ${paramFlags} \
-        ${logFlag} \
+        ${param_flags} \
+        ${log_flag} \
         --best-fits
     if [ "${params.logspace}" = "true" ]; then
         mv work_best_log10.csv final_estim_collection_log10.csv
@@ -111,10 +86,13 @@ process SBPIPE_PE_PREPROC_BEST {
 }
 
 process SBPIPE_PE_PREPROC_ALL {
-    publishDir "${workOutdir}", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}" }, mode: 'copy'
 
     input:
     path all_fits
+    val model_name
+    val param_flags
+    val log_flag
 
     output:
     path "${params.logspace ? 'all_estim_collection_log10.csv' : 'all_estim_collection.csv'}", emit: fits
@@ -125,8 +103,8 @@ process SBPIPE_PE_PREPROC_ALL {
     cp "${all_fits}" work_all.csv
     sbpipe-step pe-preproc \
         --filename work_all.csv \
-        ${paramFlags} \
-        ${logFlag} \
+        ${param_flags} \
+        ${log_flag} \
         --all-fits \
         --data-point-num ${params.data_point_num} \
         --summary-file param_estim_summary.csv
@@ -139,34 +117,39 @@ process SBPIPE_PE_PREPROC_ALL {
 }
 
 process SBPIPE_PE_SAMPLED_PLE {
-    publishDir "${workOutdir}/pe_plots", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}/pe_plots" }, mode: 'copy'
 
     input:
     tuple val(variable), path(all_fits), path(summary)
+    val model_name
+    val log_flag
+    val sci_flag
+    val plot_format
 
     output:
-    path "${modelName}_approx_ple_${variable}.${plotFormat}", emit: plot
-    path "${modelName}_approx_ple_${variable}.csv", emit: stats
+    path "${model_name}_approx_ple_${variable}.${plot_format}", emit: plot
+    path "${model_name}_approx_ple_${variable}.csv", emit: stats
 
     script:
     """
     sbpipe-step pe-ple \
-        --model "${modelName}" \
+        --model "${model_name}" \
         --filename "${all_fits}" \
         --parameter "${variable}" \
         --plots-dir . \
         --summary-file "${summary}" \
-        ${logFlag} \
-        ${sciFlag} \
-        --plot-format "${plotFormat}"
+        ${log_flag} \
+        ${sci_flag} \
+        --plot-format "${plot_format}"
     """
 }
 
 process SBPIPE_PE_COMBINE_PLE_STATS {
-    publishDir "${workOutdir}", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}" }, mode: 'copy'
 
     input:
     path ple_csvs, stageAs: 'ple_in/*'
+    val model_name
 
     output:
     path "param_estim_details.csv"
@@ -180,35 +163,40 @@ process SBPIPE_PE_COMBINE_PLE_STATS {
 }
 
 process SBPIPE_PE_DENSITY_BEST {
-    publishDir "${workOutdir}/pe_plots", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}/pe_plots" }, mode: 'copy'
 
     input:
     tuple val(variable), path(best_fits)
+    val model_name
+    val log_flag
+    val sci_flag
+    val plot_format
 
     output:
-    path "${modelName}_best_fits_${variable}.${plotFormat}", emit: plot
-    path "${modelName}_best_fits_${variable}.csv", emit: stats
+    path "${model_name}_best_fits_${variable}.${plot_format}", emit: plot
+    path "${model_name}_best_fits_${variable}.csv", emit: stats
 
     script:
     """
     sbpipe-step pe-density \
-        --model "${modelName}" \
+        --model "${model_name}" \
         --filename "${best_fits}" \
         --parameter "${variable}" \
         --plots-dir . \
         --thres BestFits \
         --best-fits-percent ${params.best_fits_percent} \
-        ${logFlag} \
-        ${sciFlag} \
-        --plot-format "${plotFormat}"
+        ${log_flag} \
+        ${sci_flag} \
+        --plot-format "${plot_format}"
     """
 }
 
 process SBPIPE_PE_COMBINE_BEST_FITS_STATS {
-    publishDir "${workOutdir}", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}" }, mode: 'copy'
 
     input:
     path best_csvs, stageAs: 'best_in/*'
+    val model_name
 
     output:
     path "param_estim_best_fits_details.csv"
@@ -222,89 +210,103 @@ process SBPIPE_PE_COMBINE_BEST_FITS_STATS {
 }
 
 process SBPIPE_PE_DENSITY_CL {
-    publishDir "${workOutdir}/pe_plots", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}/pe_plots" }, mode: 'copy'
 
     input:
     tuple val(thres), val(variable), path(all_fits), path(summary)
+    val model_name
+    val log_flag
+    val sci_flag
+    val plot_format
 
     output:
-    path "*.${plotFormat}", optional: true
+    path "*.${plot_format}", optional: true
 
     script:
     """
     sbpipe-step pe-density \
-        --model "${modelName}" \
+        --model "${model_name}" \
         --filename "${all_fits}" \
         --parameter "${variable}" \
         --plots-dir . \
         --thres "${thres}" \
         --best-fits-percent ${params.best_fits_percent} \
         --summary-file "${summary}" \
-        ${logFlag} \
-        ${sciFlag} \
-        --plot-format "${plotFormat}"
+        ${log_flag} \
+        ${sci_flag} \
+        --plot-format "${plot_format}"
     """
 }
 
 process SBPIPE_PE_PCA {
-    publishDir "${workOutdir}/pe_plots", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}/pe_plots" }, mode: 'copy'
 
     input:
     path best_fits
+    val model_name
+    val plot_format
 
     output:
-    path "*.${plotFormat}", optional: true
+    path "*.${plot_format}", optional: true
     path "*_PCA_*.csv", optional: true
 
     script:
     """
     sbpipe-step pe-pca \
-        --model "${modelName}" \
+        --model "${model_name}" \
         --filename "${best_fits}" \
         --plots-dir . \
         --best-fits-percent ${params.best_fits_percent} \
-        --plot-format "${plotFormat}"
+        --plot-format "${plot_format}"
     """
 }
 
 process SBPIPE_PE_2D_PLE_BEST {
-    publishDir "${workOutdir}/pe_plots", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}/pe_plots" }, mode: 'copy'
 
     input:
     tuple val(var1), val(var2), path(best_fits)
+    val model_name
+    val log_flag
+    val sci_flag
+    val plot_format
 
     output:
-    path "${modelName}_ple_2d_best_fits_${var1}_${var2}.${plotFormat}"
+    path "${model_name}_ple_2d_best_fits_${var1}_${var2}.${plot_format}"
 
     script:
     """
     sbpipe-step pe-2d-ple \
-        --model "${modelName}" \
+        --model "${model_name}" \
         --filename "${best_fits}" \
         --parameter1 "${var1}" \
         --parameter2 "${var2}" \
         --plots-dir . \
         --thres BestFits \
         --best-fits-percent ${params.best_fits_percent} \
-        ${logFlag} \
-        ${sciFlag} \
-        --plot-format "${plotFormat}"
+        ${log_flag} \
+        ${sci_flag} \
+        --plot-format "${plot_format}"
     """
 }
 
 process SBPIPE_PE_2D_PLE_CL {
-    publishDir "${workOutdir}/pe_plots", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}/pe_plots" }, mode: 'copy'
 
     input:
     tuple val(thres), val(var1), val(var2), path(all_fits), path(summary)
+    val model_name
+    val log_flag
+    val sci_flag
+    val plot_format
 
     output:
-    path "*.${plotFormat}", optional: true
+    path "*.${plot_format}", optional: true
 
     script:
     """
     sbpipe-step pe-2d-ple \
-        --model "${modelName}" \
+        --model "${model_name}" \
         --filename "${all_fits}" \
         --parameter1 "${var1}" \
         --parameter2 "${var2}" \
@@ -312,42 +314,45 @@ process SBPIPE_PE_2D_PLE_CL {
         --thres "${thres}" \
         --best-fits-percent ${params.best_fits_percent} \
         --summary-file "${summary}" \
-        ${logFlag} \
-        ${sciFlag} \
-        --plot-format "${plotFormat}"
+        ${log_flag} \
+        ${sci_flag} \
+        --plot-format "${plot_format}"
     """
 }
 
 process SBPIPE_PE_OBJVAL_VS_ITERS {
-    publishDir "${workOutdir}/pe_plots", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}/pe_plots" }, mode: 'copy'
 
     input:
     path all_fits
+    val model_name
+    val plot_format
 
     output:
-    path "${modelName}_objval_vs_iter.${plotFormat}"
+    path "${model_name}_objval_vs_iter.${plot_format}"
 
     script:
     """
     sbpipe-step pe-objval \
-        --model "${modelName}" \
+        --model "${model_name}" \
         --filename "${all_fits}" \
         --plots-dir . \
-        --plot-format "${plotFormat}"
+        --plot-format "${plot_format}"
     """
 }
 
 process SBPIPE_PE_MARKDOWN_REPORT {
-    publishDir "${workOutdir}", mode: 'copy'
+    publishDir { "${params.outdir}/${model_name}" }, mode: 'copy'
 
     input:
     path summary
     path ple_details
     path best_details
     path plot_files, stageAs: 'pe_plots/*'
+    val model_name
 
     output:
-    path "report_pe_${modelName}.md"
+    path "report_pe_${model_name}.md"
 
     script:
     """
@@ -355,7 +360,7 @@ process SBPIPE_PE_MARKDOWN_REPORT {
         --kind pe \
         --outputdir . \
         --plots-folder pe_plots \
-        --model "${modelName}" \
+        --model "${model_name}" \
         --prefix "report_pe_" \
         --stats-file "${summary}" \
         --stats-file "${ple_details}" \
@@ -364,6 +369,39 @@ process SBPIPE_PE_MARKDOWN_REPORT {
 }
 
 workflow {
+    def isCopasi    = params.simulator == 'Copasi'
+    def copasiFlag  = isCopasi ? '--copasi' : '--no-copasi'
+    def logFlag     = params.logspace ? '--logspace' : '--no-logspace'
+    def sciFlag     = params.scientific_notation ? '--scientific-notation' : '--no-scientific-notation'
+    def plotFormat  = (params.plot_format ?: 'png').toString().toLowerCase()
+    def modelFile   = file("${params.models_dir}/${params.model}")
+    def modelName   = modelFile.baseName
+    def modelExt    = ".${modelFile.extension}"
+    def variables   = (params.report_variables as List)
+    def paramFlags  = variables.collect { v -> "--param \"${v}\"" }.join(' ')
+    def expDatasets = (params.exp_dataset instanceof List ? params.exp_dataset : (params.exp_dataset ? [params.exp_dataset] : []))
+    def expFiles    = expDatasets.collect { ds -> file("${params.models_dir}/${ds}") }
+
+    def pairs2d = []
+    if (variables.size() > 1) {
+        (0..<variables.size()).each { i ->
+            ((i + 1)..<variables.size()).each { j ->
+                pairs2d << [variables[i], variables[j]]
+            }
+        }
+    }
+
+    def densityThresholds = ['CL66', 'CL95', 'CL99']
+    if (params.plot_2d_all_corr) {
+        densityThresholds << 'All'
+    }
+
+    def ple2dThresholds = []
+    if (params.plot_2d_66cl_corr) { ple2dThresholds << 'CL66' }
+    if (params.plot_2d_95cl_corr) { ple2dThresholds << 'CL95' }
+    if (params.plot_2d_99cl_corr) { ple2dThresholds << 'CL99' }
+    if (params.plot_2d_all_corr)  { ple2dThresholds << 'All'  }
+
     ch_model   = Channel.value(modelFile)
     ch_repeats = Channel.of(1..(params.runs as int))
     ch_vars    = Channel.fromList(variables)
@@ -374,28 +412,28 @@ workflow {
     ch_check    = SBPIPE_MODEL_CHECKING(ch_model, modelName, 'Parameter Estimation', copasiFlag, 'pe_checking')
     ch_preproc  = SBPIPE_PREPROC(ch_repeats.combine(ch_model).combine(ch_check), modelName, modelExt, copasiFlag, 'pe_preproc')
     ch_raw      = SBPIPE_GEN_DATA_WITH_DATASETS(ch_preproc, expFiles, modelName, copasiFlag, 'pe_preproc')
-    ch_postproc = SBPIPE_PE_POSTPROC(ch_raw).collect()
+    ch_postproc = SBPIPE_PE_POSTPROC(ch_raw, modelName, copasiFlag).collect()
 
-    collected   = SBPIPE_PE_COLLECT(ch_postproc)
-    ch_best     = SBPIPE_PE_PREPROC_BEST(collected.best_fits)
-    preproc_all = SBPIPE_PE_PREPROC_ALL(collected.all_fits)
+    collected   = SBPIPE_PE_COLLECT(ch_postproc, modelName, copasiFlag)
+    ch_best     = SBPIPE_PE_PREPROC_BEST(collected.best_fits, modelName, paramFlags, logFlag)
+    preproc_all = SBPIPE_PE_PREPROC_ALL(collected.all_fits, modelName, paramFlags, logFlag)
 
-    ple_res     = SBPIPE_PE_SAMPLED_PLE(ch_vars.combine(preproc_all.fits).combine(preproc_all.summary))
-    ch_ple_det  = SBPIPE_PE_COMBINE_PLE_STATS(ple_res.stats.collect())
+    ple_res     = SBPIPE_PE_SAMPLED_PLE(ch_vars.combine(preproc_all.fits).combine(preproc_all.summary), modelName, logFlag, sciFlag, plotFormat)
+    ch_ple_det  = SBPIPE_PE_COMBINE_PLE_STATS(ple_res.stats.collect(), modelName)
 
-    dens_best   = SBPIPE_PE_DENSITY_BEST(ch_vars.combine(ch_best))
-    ch_best_det = SBPIPE_PE_COMBINE_BEST_FITS_STATS(dens_best.stats.collect())
+    dens_best   = SBPIPE_PE_DENSITY_BEST(ch_vars.combine(ch_best), modelName, logFlag, sciFlag, plotFormat)
+    ch_best_det = SBPIPE_PE_COMBINE_BEST_FITS_STATS(dens_best.stats.collect(), modelName)
 
-    ch_dens_p   = SBPIPE_PE_DENSITY_CL(ch_dens_cl.combine(ch_vars).combine(preproc_all.fits).combine(preproc_all.summary))
-    pca_res     = SBPIPE_PE_PCA(ch_best)
-    ch_2d_best  = SBPIPE_PE_2D_PLE_BEST(ch_pairs.combine(ch_best))
-    ch_2d_cl_p  = SBPIPE_PE_2D_PLE_CL(ch_2d_cl.combine(ch_pairs).combine(preproc_all.fits).combine(preproc_all.summary))
-    ch_objval   = SBPIPE_PE_OBJVAL_VS_ITERS(preproc_all.fits)
+    ch_dens_p   = SBPIPE_PE_DENSITY_CL(ch_dens_cl.combine(ch_vars).combine(preproc_all.fits).combine(preproc_all.summary), modelName, logFlag, sciFlag, plotFormat)
+    pca_res     = SBPIPE_PE_PCA(ch_best, modelName, plotFormat)
+    ch_2d_best  = SBPIPE_PE_2D_PLE_BEST(ch_pairs.combine(ch_best), modelName, logFlag, sciFlag, plotFormat)
+    ch_2d_cl_p  = SBPIPE_PE_2D_PLE_CL(ch_2d_cl.combine(ch_pairs).combine(preproc_all.fits).combine(preproc_all.summary), modelName, logFlag, sciFlag, plotFormat)
+    ch_objval   = SBPIPE_PE_OBJVAL_VS_ITERS(preproc_all.fits, modelName, plotFormat)
 
     ch_plots    = ple_res.plot
         .mix(dens_best.plot, ch_dens_p, pca_res[0], ch_2d_best, ch_2d_cl_p, ch_objval)
         .flatten()
         .collect()
 
-    SBPIPE_PE_MARKDOWN_REPORT(preproc_all.summary, ch_ple_det, ch_best_det, ch_plots)
+    SBPIPE_PE_MARKDOWN_REPORT(preproc_all.summary, ch_ple_det, ch_best_det, ch_plots, modelName)
 }

@@ -20,6 +20,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.figure import Figure
 from scipy import stats
 
 from sbpipe.analysis.plots import (
@@ -156,7 +157,7 @@ def gen_stats_table(
     pd.DataFrame(rows).to_csv(out_path, sep="\t", index=False)
 
 
-def _save_fig(fig: plt.Figure, out_path: Path) -> None:
+def _save_fig(fig: Figure, out_path: Path) -> None:
     fig.tight_layout()
     fig.savefig(out_path, dpi=300)
     plt.close(fig)

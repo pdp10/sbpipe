@@ -7,6 +7,7 @@ dependencies:
   - pip
   - click>=8.1
   - pyyaml>=6.0
+  - jsonschema>=4.19
   - colorlog>=6.0
   - numpy>=2.0
   - scipy>=1.14
@@ -14,5 +15,6 @@ dependencies:
   - matplotlib>=3.9
   - nextflow>=24.04
   - pytest>=8.0
+  - pytest-cov>=5.0
   - ruff
   - mypy

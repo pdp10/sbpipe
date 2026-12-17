@@ -30,6 +30,7 @@ classifiers = [
 dependencies = [
     "click>=8.1",
     "pyyaml>=6.0",
+    "jsonschema>=4.19",
     "colorlog>=6.0",
     "numpy>=2.0",
     "scipy>=1.14",
@@ -44,7 +45,7 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "types-PyYAML>=6.0",
-    "jsonschema>=4.19",
+    "types-jsonschema>=4.19",
     "build>=1.2",
     "twine>=5.0",
 ]
@@ -68,14 +69,24 @@ sbpipe_move_datasets = "sbpipe.sbpipe_move_datasets:main"
 sbpipe_cleanup = "sbpipe.sbpipe_cleanup:main"
 
 [tool.setuptools]
-package-dir = { "" = "src" }
-
-[tool.setuptools.packages.find]
-where = ["src"]
-include = ["sbpipe*"]
+package-dir = { "" = "src", "sbpipe._workflows" = "workflows", "sbpipe._workflows.modules" = "workflows/modules" }
+packages = [
+    "sbpipe",
+    "sbpipe.analysis",
+    "sbpipe.report",
+    "sbpipe.simul",
+    "sbpipe.simul.copasi",
+    "sbpipe.simul.python",
+    "sbpipe.steps",
+    "sbpipe.utils",
+    "sbpipe._workflows",
+    "sbpipe._workflows.modules",
+]
 
 [tool.setuptools.package-data]
 sbpipe = ["logging_config.ini", "py.typed"]
+"sbpipe._workflows" = ["*.nf", "*.config", "*.json", "*.yaml", "*.md"]
+"sbpipe._workflows.modules" = ["*.nf"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -105,8 +116,47 @@ ignore = ["E501"]
 python_version = "3.14"
 mypy_path = "src"
 packages = ["sbpipe"]
-warn_unused_ignores = true
-warn_redundant_casts = true
-disallow_untyped_defs = true
-check_untyped_defs = true
+strict = true
 ignore_missing_imports = true
+
+[tool.bumpversion]
+current_version = "5.0.0"
+commit = true
+tag = true
+tag_name = "v{new_version}"
+message = "Bump version: {current_version} -> {new_version}"
+
+[[tool.bumpversion.files]]
+filename = "pyproject.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'
+
+[[tool.bumpversion.files]]
+filename = "src/sbpipe/__init__.py"
+search = '__version__ = "{current_version}"'
+replace = '__version__ = "{new_version}"'
+
+[[tool.bumpversion.files]]
+filename = "workflows/nextflow.config"
+search = "version         = '{current_version}'"
+replace = "version         = '{new_version}'"
+
+[[tool.bumpversion.files]]
+filename = "workflows/nextflow.config"
+search = "ghcr.io/pdp10/sbpipe:{current_version}"
+replace = "ghcr.io/pdp10/sbpipe:{new_version}"
+
+[[tool.bumpversion.files]]
+filename = "Dockerfile"
+search = 'org.opencontainers.image.version="{current_version}"'
+replace = 'org.opencontainers.image.version="{new_version}"'
+
+[[tool.bumpversion.files]]
+filename = "conda_recipe/meta.yaml"
+search = '{% set version = "{current_version}" %}'
+replace = '{% set version = "{new_version}" %}'
+
+[[tool.bumpversion.files]]
+filename = "CITATION.cff"
+search = 'version: "{current_version}"'
+replace = 'version: "{new_version}"'

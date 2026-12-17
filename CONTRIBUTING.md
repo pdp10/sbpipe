@@ -7,7 +7,8 @@ Contributions are welcome!
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,docs]"
+pre-commit install
 ```
 
 ## Quality Checks
@@ -15,10 +16,9 @@ pip install -e ".[dev]"
 Before opening a pull request, ensure all checks pass:
 
 ```bash
-ruff check src tests
-ruff format --check src tests
-mypy src
-pytest --cov=sbpipe
+make lint        # ruff check + ruff format --check + mypy src
+make test        # pytest --cov=sbpipe
+make docs        # mkdocs build --strict
 ```
 
-Please see [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community guidelines.
+Please see [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community guidelines and [SECURITY.md](SECURITY.md) for security disclosures.

@@ -130,17 +130,34 @@ jobs:
             nextflow inspect "$wf" -c workflows/nextflow.config > /dev/null || nextflow lint "$wf"
           done
 
-      - name: Run end-to-end Nextflow simulation (Python model)
+      - name: Validate parameters and run all 4 Nextflow workflows end-to-end (Python models)
         run: |
           WORKDIR="$(mktemp -d)"
           cp -r tests/data/python/* "$WORKDIR/"
           (
             cd "$WORKDIR"
-            nextflow run "$GITHUB_WORKSPACE/workflows/sbpipe_sim.nf" \
-              -c "$GITHUB_WORKSPACE/workflows/nextflow.config" \
-              -params-file insulin_receptor.yaml
+            sbpipe validate-params insulin_receptor.yaml
+            sbpipe validate-params insulin_receptor_ps1.yaml
+            sbpipe validate-params insulin_receptor_ps2.yaml
+            sbpipe validate-params insulin_receptor_pe.yaml
+
+            sbpipe run sim -p insulin_receptor.yaml
+            sbpipe run ps1 -p insulin_receptor_ps1.yaml
+            sbpipe run ps2 -p insulin_receptor_ps2.yaml
+            sbpipe run pe  -p insulin_receptor_pe.yaml
           )
           test -s "$WORKDIR/Results/insulin_receptor/report_sim_insulin_receptor.md"
           test -s "$WORKDIR/Results/insulin_receptor/sim_stats/sim_stats_insulin_receptor_IR_beta_pY1146.csv"
           ls "$WORKDIR/Results/insulin_receptor/sim_plots/"*.png
           grep -q "Summary Statistics" "$WORKDIR/Results/insulin_receptor/report_sim_insulin_receptor.md"
+
+          test -s "$WORKDIR/Results/insulin_receptor_ps1/report_ps1_insulin_receptor_ps1.md"
+          ls "$WORKDIR/Results/insulin_receptor_ps1/ps1_plots/"*.png
+
+          test -s "$WORKDIR/Results/insulin_receptor_ps2/report_ps2_insulin_receptor_ps2.md"
+          ls "$WORKDIR/Results/insulin_receptor_ps2/ps2_plots/"*.png
+
+          test -s "$WORKDIR/Results/insulin_receptor_pe/report_pe_insulin_receptor_pe.md"
+          test -s "$WORKDIR/Results/insulin_receptor_pe/param_estim_summary.csv"
+          ls "$WORKDIR/Results/insulin_receptor_pe/pe_plots/"*.png
+          grep -q "Summary Statistics" "$WORKDIR/Results/insulin_receptor_pe/report_pe_insulin_receptor_pe.md"

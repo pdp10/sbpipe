@@ -26,6 +26,7 @@ import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.axes import Axes
 from matplotlib.patches import Circle
 from matplotlib.ticker import ScalarFormatter
 from scipy import stats
@@ -46,7 +47,7 @@ def _read_table(path: str | Path, usecols: Sequence[str] | None = None) -> pd.Da
     return pd.read_csv(path, sep=None, engine="python", usecols=list(usecols) if usecols else None)
 
 
-def _apply_scientific(ax: plt.Axes) -> None:
+def _apply_scientific(ax: Axes) -> None:
     fmt_x = ScalarFormatter(useMathText=False)
     fmt_x.set_scientific(True)
     fmt_x.set_powerlimits((-2, 2))

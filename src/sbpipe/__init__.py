@@ -230,7 +230,9 @@ class _LazyGroup(click.Group):
     lazy_subcommands={
         "cleanup": ("sbpipe.sbpipe_cleanup", "main"),
         "move-datasets": ("sbpipe.sbpipe_move_datasets", "main"),
+        "run": ("sbpipe.workflows", "cmd_run_workflow"),
         "step": ("sbpipe.steps.cli", "cli"),
+        "validate-params": ("sbpipe.workflows", "cmd_validate_params"),
     },
     invoke_without_command=True,
     context_settings={"help_option_names": ["-h", "--help"]},

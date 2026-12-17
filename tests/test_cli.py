@@ -118,7 +118,16 @@ def test_cli_click_successful_paths(tmp_path: Path) -> None:
     res_help = runner.invoke(main, ["-h"])
     assert res_help.exit_code == 0
     assert "Nextflow" in res_help.output
-    for subcmd in ("create-project", "move-datasets", "cleanup", "step", "logo", "license"):
+    for subcmd in (
+        "create-project",
+        "validate-params",
+        "run",
+        "move-datasets",
+        "cleanup",
+        "step",
+        "logo",
+        "license",
+    ):
         assert subcmd in res_help.output
 
     # Invoking without a subcommand displays help and exits 0
@@ -217,3 +226,69 @@ def test_standalone_pl_package_removed() -> None:
     assert hasattr(sbpipe_pkg, "main")
     with pytest.raises(ModuleNotFoundError):
         importlib.import_module("sbpipe.pl")
+
+
+def test_cli_validate_params_and_run_subcommands(tmp_path: Path) -> None:
+    import subprocess
+
+    from tests.conftest import TEST_DATA_DIR
+
+    runner = CliRunner()
+    valid_yaml = TEST_DATA_DIR / "python" / "insulin_receptor.yaml"
+
+    # validate-params success
+    res_ok = runner.invoke(main, ["-q", "--nocolor", "validate-params", str(valid_yaml)])
+    assert res_ok.exit_code == 0
+    assert "Valid SBpipe parameters" in res_ok.output
+
+    # validate-params invalid schema + non-mapping YAML
+    bad_yaml = tmp_path / "bad.yaml"
+    bad_yaml.write_text(
+        "simulator: InvalidSim\nmodel: m.py\nruns: 1\nreport_variables: [X]\n", encoding="utf-8"
+    )
+    assert runner.invoke(main, ["-q", "--nocolor", "validate-params", str(bad_yaml)]).exit_code == 1
+
+    list_yaml = tmp_path / "list.yaml"
+    list_yaml.write_text("- item1\n- item2\n", encoding="utf-8")
+    assert runner.invoke(main, ["-q", "--nocolor", "validate-params", str(list_yaml)]).exit_code == 1
+
+    # run --dry-run success with profile, plot-format, and extra Nextflow args
+    res_dry = runner.invoke(
+        main,
+        [
+            "-q",
+            "--nocolor",
+            "run",
+            "sim",
+            "-p",
+            str(valid_yaml),
+            "--profile",
+            "docker",
+            "--plot-format",
+            "svg",
+            "--dry-run",
+            "-resume",
+        ],
+    )
+    assert res_dry.exit_code == 0
+    assert "sbpipe_sim.nf" in res_dry.output
+    assert "-profile docker" in res_dry.output
+    assert "--plot_format svg" in res_dry.output
+    assert "-resume" in res_dry.output
+
+    # run failure when nextflow is missing
+    with patch("sbpipe.workflows.which", return_value=None):
+        res_no_nf = runner.invoke(main, ["-q", "--nocolor", "run", "sim", "-p", str(valid_yaml)])
+        assert res_no_nf.exit_code == 1
+        assert "Nextflow executable not found" in res_no_nf.output
+
+    # run propagates non-zero exit code from Nextflow subprocess
+    with (
+        patch("sbpipe.workflows.which", return_value="/usr/bin/nextflow"),
+        patch(
+            "sbpipe.workflows.subprocess.run",
+            return_value=subprocess.CompletedProcess(["nextflow"], 3),
+        ),
+    ):
+        res_fail = runner.invoke(main, ["-q", "--nocolor", "run", "sim", "-p", str(valid_yaml)])
+        assert res_fail.exit_code == 3
