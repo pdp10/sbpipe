@@ -3,5 +3,5 @@ model: "insulin_receptor_ps2.py"
 scanned_par1: "InsulinPercent"
 scanned_par2: "IRbetaPercent"
 runs: 1
-sim_length: 2
+sim_length: 10
 report_variables: ["IR_beta_pY1146"]

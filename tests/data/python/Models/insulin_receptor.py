@@ -29,22 +29,18 @@ config = (inp, p)
 # initial value
 y0 = np.array([16.5607, 0, 0])
 
-# vector of time steps
-time = np.linspace(0.0, 20.0, 100)
+# vector of time steps (0 to 120 min, 0.5 min resolution)
+time = np.linspace(0.0, 120.0, 241)
 
 # simulate the model
 y = odeint(insulin_receptor, y0=y0, t=time, args=config)
 # ---------------------------------------------
 
-
-# Make the data frame
-# d = {'time': pd.Series(time),
-#      'IR_beta': pd.Series(y[:, 0]),
-#      'IR_beta_pY1146': pd.Series(y[:, 1]),
-#      'IR_beta_refractory': pd.Series(y[:, 2])}
-
-# we generate as little as possible to speed up testing.
-d = {"time": pd.Series(time), "IR_beta_pY1146": pd.Series(y[:, 1])}
+d = {
+    "time": pd.Series(time),
+    "IR_beta": pd.Series(y[:, 0]),
+    "IR_beta_pY1146": pd.Series(y[:, 1]),
+}
 df = pd.DataFrame(d)
 
 # Write the output. The output file must be the model name with csv or txt extension.

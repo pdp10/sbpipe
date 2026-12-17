@@ -1,7 +1,7 @@
 simulator: "Python"
 model: "insulin_receptor_pe.py"
 round: 1
-runs: 4
+runs: 20
 best_fits_percent: 75
 data_point_num: 33
 plot_2d_66cl_corr: true

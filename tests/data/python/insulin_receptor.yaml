@@ -1,9 +1,9 @@
 simulator: "Python"
 model: "insulin_receptor.py"
 runs: 1
-exp_dataset: ""
-plot_exp_dataset: false
+exp_dataset: "insulin_receptor_dataset.csv"
+plot_exp_dataset: true
 exp_dataset_alpha: 1.0
-xaxis_label: "Time"
-yaxis_label: "#"
-report_variables: ["IR_beta_pY1146"]
+xaxis_label: "Time [min]"
+yaxis_label: "Level [a.u.]"
+report_variables: ["IR_beta_pY1146", "IR_beta"]
