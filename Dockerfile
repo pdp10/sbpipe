@@ -3,7 +3,7 @@ FROM python:3.14-slim AS base
 LABEL org.opencontainers.image.title="SBpipe" \
       org.opencontainers.image.description="Pipelines for systems modelling of biological networks" \
       org.opencontainers.image.source="https://github.com/pdp10/sbpipe" \
-      org.opencontainers.image.licenses="LGPL-3.0-or-later" \
+      org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.version="5.0.0"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

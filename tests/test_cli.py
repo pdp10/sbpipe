@@ -1,17 +1,5 @@
-# This file is part of sbpipe.
-#
-# sbpipe is free software: you can redistribute it and/or modify
-# it under the terms of the GNU Lesser General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
-#
-# sbpipe is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU Lesser General Public License for more details.
-#
-# You should have received a copy of the GNU Lesser General Public License
-# along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
+# Copyright (c) 2018-2026 Piero Dalle Pezze
+# SPDX-License-Identifier: MIT
 
 import builtins
 import importlib
@@ -39,7 +27,7 @@ from sbpipe import (
 
 def test_metadata_helpers() -> None:
     assert sbpipe_version() == "5.0.0"
-    assert "LGPLv3+" in sbpipe_license()
+    assert "MIT" in sbpipe_license()
     assert "____" in sbpipe_logo()
 
 
@@ -105,7 +93,7 @@ def test_sbpipe_function_flags(tmp_path: Path, capsys: pytest.CaptureFixture[str
     assert "____" in capsys.readouterr().out
 
     assert sbpipe(license=True, nocolor=True, log_level="WARNING") == 0
-    assert "LGPLv3+" in capsys.readouterr().out
+    assert "MIT" in capsys.readouterr().out
 
     proj = tmp_path / "proj"
     assert sbpipe(create_project=str(proj), nocolor=True) == 0
@@ -149,7 +137,7 @@ def test_cli_click_successful_paths(tmp_path: Path) -> None:
 
     res_lic = runner.invoke(main, ["--nocolor", "-q", "license"])
     assert res_lic.exit_code == 0
-    assert "LGPLv3+" in res_lic.output
+    assert "MIT" in res_lic.output
 
     proj = tmp_path / "cli_project"
     res_proj = runner.invoke(main, ["-q", "--nocolor", "create-project", str(proj)])

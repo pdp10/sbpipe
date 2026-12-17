@@ -20,4 +20,4 @@ If you use SBpipe in your research, please cite:
 
 ## License
 
-SBpipe is released under the [GNU Lesser General Public License v3 or later (LGPL-3.0-or-later)](https://www.gnu.org/licenses/lgpl-3.0.en.html).
+SBpipe is released under the [MIT License](https://opensource.org/licenses/MIT).

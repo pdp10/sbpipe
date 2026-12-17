@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/pdp10/sbpipe/master/workflows/nextflow_schema.json",
+  "$id": "https://raw.githubusercontent.com/pdp10/sbpipe/main/workflows/nextflow_schema.json",
   "title": "SBpipe Nextflow DSL2 Pipeline Parameters",
   "description": "Parameter schema for SBpipe simulation, parameter scan, and parameter estimation Nextflow workflows.",
   "type": "object",

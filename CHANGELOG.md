@@ -2,7 +2,7 @@
 
 All notable changes to SBpipe are documented in this file.
 
-## [5.0.0] - Unreleased
+## [5.0.0] - 2026-12-17
 
 ### Breaking Changes
 - Dropped support for Python < 3.14; requires Python `>=3.14`.
@@ -27,5 +27,5 @@ All notable changes to SBpipe are documented in this file.
 - GitHub Actions CI (`ci.yml` including end-to-end Nextflow simulation execution), Release CD (`release.yml`), `.pre-commit-config.yaml`, and `.github/dependabot.yml`.
 - Consolidated test fixtures under `tests/data/` and comprehensive `pytest` unit test suite covering success and failure paths.
 
-## [4.17.0] - 2018-05-02
-- Final 4.x release prior to the v5.0.0 modernization.
+## [4.21.0] - 2018-06-26
+- Final 4.x release prior to the v5.0.0 modernization (MIT License, COPASI Optimization task support).

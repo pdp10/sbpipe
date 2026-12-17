@@ -7,7 +7,7 @@ name = "sbpipe"
 version = "5.0.0"
 description = "Pipelines for systems modelling of biological networks."
 readme = "README.md"
-license = "LGPL-3.0-or-later"
+license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.14"
 authors = [
@@ -63,7 +63,7 @@ Homepage = "https://github.com/pdp10/sbpipe"
 Documentation = "https://pdp10.github.io/sbpipe/"
 Repository = "https://github.com/pdp10/sbpipe"
 Issues = "https://github.com/pdp10/sbpipe/issues"
-Changelog = "https://github.com/pdp10/sbpipe/blob/master/CHANGELOG.md"
+Changelog = "https://github.com/pdp10/sbpipe/blob/main/CHANGELOG.md"
 
 [project.scripts]
 sbpipe = "sbpipe:main"

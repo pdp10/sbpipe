@@ -1,17 +1,5 @@
-# This file is part of sbpipe.
-#
-# sbpipe is free software: you can redistribute it and/or modify
-# it under the terms of the GNU Lesser General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
-#
-# sbpipe is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU Lesser General Public License for more details.
-#
-# You should have received a copy of the GNU Lesser General Public License
-# along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
+# Copyright (c) 2018-2026 Piero Dalle Pezze
+# SPDX-License-Identifier: MIT
 
 from pathlib import Path
 from types import SimpleNamespace
@@ -144,6 +132,17 @@ def test_copasi_pe_report_parsing_success_and_failures(tmp_path: Path) -> None:
     assert all_lines[0] == "ObjectiveValue\tk1\tk2"
     assert all_lines[1] == "5.0\t0.2\t0.3"
     assert all_lines[2] == "0.4\t0.45\t0.55"
+
+    # COPASI Optimization task report (List of Optimization Items)
+    opt_report = (
+        "List of Optimization Items:\n"
+        "    0.001 <= k1 <= 10; Start Value = 0.5\n"
+        "    0.001 <= k2 <= 10; Start Value = 0.5\n"
+        "\n"
+    )
+    opt_file = in_dir / "opt_1.csv"
+    opt_file.write_text(opt_report, encoding="utf-8")
+    assert copasi._get_params_list(opt_file) == ["k1", "k2"]
 
 
 def _make_fake_copasi(

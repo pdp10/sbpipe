@@ -1,7 +1,7 @@
 # SBpipe
 
 [![CI](https://github.com/pdp10/sbpipe/actions/workflows/ci.yml/badge.svg)](https://github.com/pdp10/sbpipe/actions/workflows/ci.yml)
-[![License: LGPL v3+](https://img.shields.io/badge/License-LGPL_v3+-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.14+](https://img.shields.io/badge/python-3.14+-blue.svg)](https://www.python.org/downloads/)
 
 **SBpipe** is a pure-Python software package with modular **Nextflow DSL2** workflows for automating repetitive modelling, simulation, parameter scanning, parameter estimation, and identifiability analysis of biological networks.
@@ -118,4 +118,4 @@ Dalle Pezze P, Le Novère N. *SBpipe: a collection of pipelines for automating r
 
 ## License
 
-Licensed under the [GNU Lesser General Public License v3 or later (LGPL-3.0-or-later)](LICENSE).
+Licensed under the [MIT License](LICENSE).

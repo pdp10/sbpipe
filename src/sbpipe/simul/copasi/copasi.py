@@ -1,17 +1,5 @@
-# This file is part of sbpipe.
-#
-# sbpipe is free software: you can redistribute it and/or modify
-# it under the terms of the GNU Lesser General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
-#
-# sbpipe is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU Lesser General Public License for more details.
-#
-# You should have received a copy of the GNU Lesser General Public License
-# along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
+# Copyright (c) 2018-2026 Piero Dalle Pezze
+# SPDX-License-Identifier: MIT
 
 
 import logging
@@ -61,7 +49,9 @@ class Copasi(Simul):
 
         for idx, line in enumerate(lines):
             split_line = line.split("\t")
-            if split_line and "List of Fitting Items:" in split_line[0]:
+            if split_line and (
+                "List of Fitting Items:" in split_line[0] or "List of Optimization Items:" in split_line[0]
+            ):
                 line_num = idx + 1
                 while line_num < len(lines):
                     parts = lines[line_num].rstrip().split("\t")

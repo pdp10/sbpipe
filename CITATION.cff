@@ -3,7 +3,7 @@ title: "SBpipe: Pipelines for systems modelling of biological networks"
 message: "If you use SBpipe in your research, please cite the article below."
 type: software
 version: "5.0.0"
-license: LGPL-3.0-or-later
+license: MIT
 repository-code: "https://github.com/pdp10/sbpipe"
 url: "https://pdp10.github.io/sbpipe/"
 authors:
