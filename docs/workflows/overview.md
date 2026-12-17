@@ -32,7 +32,15 @@ Each Nextflow process delegates computation to an atomic subcommand of `sbpipe-s
 
 ## Resource Tiers & Execution Reports
 
-Processes declare standard resource labels (`process_single`, `process_medium`, `process_high`) with automatic retry (`maxRetries = 2`) and scaled memory/time on transient OOM/preemption exit codes. Each run writes Nextflow execution reports to `${params.outdir}/pipeline_info/`:
+Processes declare standard resource labels (`process_single`: 1 CPU / 2 GB, `process_medium`: 2 CPUs / 6 GB, `process_high`: 4 CPUs / 16 GB) with automatic retry (`maxRetries = 2`) and scaled memory/time on transient OOM/preemption exit codes.
+
+All requests are clamped by Nextflow's `process.resourceLimits` via configurable parameters (`--max_cpus`, `--max_memory`, `--max_time`):
+
+- **Local / CI (`standard`, `docker`)**: defaults to `2 CPUs / 6.GB / 24.h`
+- **HPC (`slurm`, `sge`, `lsf`, `pbspro`) & Cloud (`googlebatch`, `awsbatch`)**: defaults to `16 CPUs / 64.GB / 72.h`
+- **Override from CLI or YAML**: `sbpipe run ps2 -p params.yaml --max_cpus 8 --max_memory 32.GB --max_time 48.h`
+
+Each run writes Nextflow execution reports to `${params.outdir}/pipeline_info/`:
 
 - `execution_report.html`
 - `execution_timeline.html`

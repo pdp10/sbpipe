@@ -208,6 +208,22 @@
       "default": "ghcr.io/pdp10/sbpipe:5.0.0",
       "description": "Container image URI used by docker, singularity, apptainer, googlebatch, and awsbatch profiles."
     },
+    "max_cpus": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 2,
+      "description": "Upper limit on CPUs per task (defaults to 2 locally/CI and 16 on HPC/cloud profiles)."
+    },
+    "max_memory": {
+      "type": "string",
+      "default": "6.GB",
+      "description": "Upper limit on memory per task (defaults to '6.GB' locally/CI and '64.GB' on HPC/cloud profiles)."
+    },
+    "max_time": {
+      "type": "string",
+      "default": "24.h",
+      "description": "Upper limit on wall time per task (defaults to '24.h' locally/CI and '72.h' on HPC/cloud profiles)."
+    },
     "hpc_queue": {
       "type": "string",
       "default": "",

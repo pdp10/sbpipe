@@ -31,7 +31,13 @@ sbpipe run sim -p workflows/params_sim.yaml --plot-format svg
 
 ## Resource Labels & Execution Reports
 
-Processes are tagged with `process_single` (1 CPU / 1 GB), `process_medium` (2 CPUs / 3 GB), or `process_high` (2 CPUs / 6 GB), with automatic retry (`maxRetries = 2`) and scaled memory/time on transient scheduler or OOM exits. Every run writes execution reports to `${params.outdir}/pipeline_info/` (`execution_report.html`, `execution_timeline.html`, `execution_trace.txt`).
+Processes are tagged with `process_single` (1 CPU / 2 GB), `process_medium` (2 CPUs / 6 GB), or `process_high` (4 CPUs / 16 GB), with automatic retry (`maxRetries = 2`) and scaled memory/time on transient scheduler or OOM exits. All requests are automatically clamped by Nextflow's `process.resourceLimits` (`--max_cpus`, `--max_memory`, `--max_time`):
+
+- **Local / CI (`standard`, `docker`)**: capped at `2 CPUs / 6.GB / 24.h` by default
+- **HPC (`slurm`, `sge`, `lsf`, `pbspro`) & Cloud (`googlebatch`, `awsbatch`)**: capped at `16 CPUs / 64.GB / 72.h` by default
+- **Custom override**: `sbpipe run ps2 -p params.yaml --max_cpus 8 --max_memory 32.GB --max_time 48.h`
+
+Every run writes execution reports to `${params.outdir}/pipeline_info/` (`execution_report.html`, `execution_timeline.html`, `execution_trace.txt`).
 
 ## Execution Profiles (Local, Containers, HPC, Google Cloud & AWS)
 
