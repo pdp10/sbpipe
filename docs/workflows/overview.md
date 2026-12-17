@@ -6,7 +6,7 @@ SBpipe orchestrates all modelling pipelines using **Nextflow DSL2** (`>= 24.04`)
 
 ```text
 workflows/
-├── nextflow.config          # Default parameters & local/HPC/container profiles
+├── nextflow.config          # Default parameters, resource labels & local/HPC/cloud profiles
 ├── nextflow_schema.json     # Draft 2020-12 JSON Schema for parameter validation
 ├── modules/
 │   └── common.nf            # Shared checking, preprocessing, and data generation processes
@@ -23,29 +23,65 @@ Each Nextflow process delegates computation to an atomic subcommand of `sbpipe-s
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
 | `models_dir` | string | `"Models"` | Directory holding input models and datasets |
-| `outdir` | string | `"Results"` | Base output directory |
+| `outdir` | string | `"Results"` | Base output directory (local path, `gs://`, or `s3://`) |
 | `simulator` | `"Copasi"` \| `"Python"` | `"Copasi"` | Simulator engine |
 | `model` | string | *(required)* | Model filename inside `models_dir` |
 | `runs` | integer (`>= 1`) | `1` | Number of independent repeats |
 | `report_variables` | list of strings | *(required)* | Variables or parameters to analyse |
 | `plot_format` | `"png"` \| `"svg"` \| `"pdf"` | `"png"` | Output figure format (`png` and `svg` render inline in Markdown reports) |
 
-## Execution & Container Profiles
+## Resource Tiers & Execution Reports
 
-Profiles defined in `workflows/nextflow.config` can be combined with `-profile`:
+Processes declare standard resource labels (`process_single`, `process_medium`, `process_high`) with automatic retry (`maxRetries = 2`) and scaled memory/time on transient OOM/preemption exit codes. Each run writes Nextflow execution reports to `${params.outdir}/pipeline_info/`:
 
-| Profile | Description |
-| --- | --- |
-| `standard` | Local execution (default) |
-| `docker` | Run tasks inside `ghcr.io/pdp10/sbpipe:5.0.0` via Docker |
-| `singularity` | Run tasks inside `docker://ghcr.io/pdp10/sbpipe:5.0.0` via Singularity |
-| `apptainer` | Run tasks inside `docker://ghcr.io/pdp10/sbpipe:5.0.0` via Apptainer |
-| `slurm` | Submit tasks via SLURM |
-| `sge` | Submit tasks via Sun Grid Engine |
-| `lsf` | Submit tasks via IBM Spectrum LSF |
+- `execution_report.html`
+- `execution_timeline.html`
+- `execution_trace.txt`
 
-Example combining an HPC scheduler with a container runtime:
+## Execution & Cloud Profiles
+
+Profiles defined in `workflows/nextflow.config` can be combined with `--profile` (or Nextflow `-profile`):
+
+| Profile | Environment | Key Parameters |
+| --- | --- | --- |
+| `standard` | Local execution (default) | — |
+| `docker` | Local Docker container | `--container_image` |
+| `singularity` | Singularity container | `--container_image` |
+| `apptainer` | Apptainer container | `--container_image` |
+| `slurm` | SLURM HPC cluster | `--hpc_queue`, `--hpc_cluster_options`, `--hpc_queue_size` |
+| `sge` | Sun Grid Engine HPC | `--hpc_queue`, `--hpc_cluster_options`, `--hpc_queue_size` |
+| `lsf` | IBM Spectrum LSF HPC | `--hpc_queue`, `--hpc_cluster_options`, `--hpc_queue_size` |
+| `pbspro` | PBS Pro HPC | `--hpc_queue`, `--hpc_cluster_options`, `--hpc_queue_size` |
+| `googlebatch` | Google Cloud Batch | `--gcp_project`, `--gcp_region`, `--gcp_spot`, `--cloud_workdir` (`gs://...`) |
+| `awsbatch` | AWS Batch | `--aws_queue`, `--aws_region`, `--aws_cli_path`, `--aws_job_role`, `--cloud_workdir` (`s3://...`) |
+
+### HPC Example (SLURM + Apptainer)
 
 ```bash
-nextflow run workflows/sbpipe_sim.nf -params-file workflows/params_sim.yaml -profile slurm,apptainer
+sbpipe run pe -p params_pe.yaml \
+    --profile slurm,apptainer \
+    --hpc_queue compute \
+    --hpc_cluster_options "--account=my_lab"
+```
+
+### Google Cloud Batch Example
+
+```bash
+sbpipe run pe -p params_pe.yaml \
+    --profile googlebatch \
+    --gcp_project my-gcp-project \
+    --gcp_region us-central1 \
+    --cloud_workdir gs://my-sbpipe-bucket/work \
+    --outdir gs://my-sbpipe-bucket/results
+```
+
+### AWS Batch Example
+
+```bash
+sbpipe run pe -p params_pe.yaml \
+    --profile awsbatch \
+    --aws_queue my-batch-queue \
+    --aws_region us-east-1 \
+    --cloud_workdir s3://my-sbpipe-bucket/work \
+    --outdir s3://my-sbpipe-bucket/results
 ```

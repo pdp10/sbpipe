@@ -15,10 +15,13 @@
 
 
 import re
+from contextlib import ExitStack
 from pathlib import Path
 
 from sbpipe.simul import pl_simul
 from sbpipe.simul.copasi import copasi as copasi_simul
+
+_MAX_STREAM_FDS = 256
 
 
 def generic_postproc(
@@ -27,7 +30,7 @@ def generic_postproc(
     sim_length: int,
     copasi: bool = True,
 ) -> None:
-    """Split and organize double-parameter scan report files by time point."""
+    """Split and organize double-parameter scan report files by time point using streaming I/O."""
     in_path = Path(infile)
     out_path = Path(outfile)
 
@@ -39,27 +42,45 @@ def generic_postproc(
     simulator = copasi_simul.Copasi() if copasi else pl_simul.PLSimul()
     simulator.replace_str_in_report(out_path)
 
-    lines = out_path.read_text(encoding="utf-8").splitlines(keepends=True)
-    header = lines[0]
-    data_lines = lines[1:]
-    timepoints = list(range(sim_length + 1))
-
     out_str = str(out_path)
     rep = re.findall(r"_\d+\.csv", out_str)[0]
     filetemplate = out_str.replace(rep, "")
+    timepoints = range(sim_length + 1)
 
-    buckets: dict[int, list[str]] = {k: [] for k in timepoints}
-    for line in data_lines:
-        tp = line.rstrip().split("\t")[0]
-        if "." not in tp and tp.isdigit():
-            tp_int = int(tp)
-            if tp_int in buckets:
-                buckets[tp_int].append(line)
-
-    for k in timepoints:
-        with Path(f"{filetemplate}__rep{rep[:-4]}__tp_{k}.csv").open("w", encoding="utf-8") as fileout:
-            fileout.write(header)
-            fileout.writelines(buckets[k])
+    with out_path.open("r", encoding="utf-8") as src:
+        header = src.readline()
+        if len(timepoints) <= _MAX_STREAM_FDS:
+            # Direct streaming: O(1) RAM even on multi-million-row grids
+            with ExitStack() as stack:
+                handles = {
+                    k: stack.enter_context(
+                        Path(f"{filetemplate}__rep{rep[:-4]}__tp_{k}.csv").open("w", encoding="utf-8")
+                    )
+                    for k in timepoints
+                }
+                for handle in handles.values():
+                    handle.write(header)
+                for line in src:
+                    tp = line.split("\t", 1)[0].strip()
+                    if tp.isdigit():
+                        handle_opt = handles.get(int(tp))
+                        if handle_opt is not None:
+                            handle_opt.write(line)
+        else:
+            # Bucketed write: avoids exceeding OS open-file-descriptor limits on >256 timepoints
+            buckets: dict[int, list[str]] = {k: [] for k in timepoints}
+            for line in src:
+                tp = line.split("\t", 1)[0].strip()
+                if tp.isdigit():
+                    bucket = buckets.get(int(tp))
+                    if bucket is not None:
+                        bucket.append(line)
+            for k in timepoints:
+                with Path(f"{filetemplate}__rep{rep[:-4]}__tp_{k}.csv").open(
+                    "w", encoding="utf-8"
+                ) as fileout:
+                    fileout.write(header)
+                    fileout.writelines(buckets[k])
 
 
 def ps2_postproc(

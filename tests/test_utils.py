@@ -88,14 +88,28 @@ def test_io_replace_str_in_report(tmp_path: Path) -> None:
 
 def test_io_git_helpers_clone_and_pull(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
-    with patch("subprocess.run") as mock_run:
+    with (
+        patch("sbpipe.utils.io.shutil.which", return_value="/usr/bin/git"),
+        patch("subprocess.run") as mock_run,
+    ):
         io.git_retrieve("https://example.com/org/myrepo.git")
-        mock_run.assert_called_once_with(["git", "clone", "https://example.com/org/myrepo.git"], check=False)
+        mock_run.assert_called_once_with(
+            ["/usr/bin/git", "clone", "https://example.com/org/myrepo.git"], check=False
+        )
 
     (tmp_path / "myrepo").mkdir()
-    with patch("subprocess.run") as mock_run:
+    with (
+        patch("sbpipe.utils.io.shutil.which", return_value="/usr/bin/git"),
+        patch("subprocess.run") as mock_run,
+    ):
         io.git_retrieve("https://example.com/org/myrepo.git")
-        mock_run.assert_called_once_with(["git", "-C", "myrepo", "pull"], check=False)
+        mock_run.assert_called_once_with(["/usr/bin/git", "-C", "myrepo", "pull"], check=False)
+
+    with patch("sbpipe.utils.io.shutil.which", return_value=None):
+        with pytest.raises(FileNotFoundError, match="git"):
+            io.git_clone("https://example.com/org/myrepo.git")
+        with pytest.raises(FileNotFoundError, match="git"):
+            io.git_pull("myrepo")
 
 
 def test_parcomp_run_cmd_success_and_failures() -> None:

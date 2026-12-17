@@ -185,6 +185,72 @@
       "type": "boolean",
       "default": true,
       "description": "Format parameter axis tick labels in scientific notation (pe)."
+    },
+    "container_image": {
+      "type": "string",
+      "default": "ghcr.io/pdp10/sbpipe:5.0.0",
+      "description": "Container image URI used by docker, singularity, apptainer, googlebatch, and awsbatch profiles."
+    },
+    "hpc_queue": {
+      "type": "string",
+      "default": "",
+      "description": "Optional queue/partition name for HPC profiles (slurm, sge, lsf, pbspro)."
+    },
+    "hpc_cluster_options": {
+      "type": "string",
+      "default": "",
+      "description": "Optional extra scheduler flags passed via process.clusterOptions on HPC profiles."
+    },
+    "hpc_queue_size": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 100,
+      "description": "Maximum concurrent jobs submitted by Nextflow to an HPC scheduler."
+    },
+    "gcp_project": {
+      "type": "string",
+      "default": "",
+      "description": "Google Cloud project ID for -profile googlebatch."
+    },
+    "gcp_region": {
+      "type": "string",
+      "default": "us-central1",
+      "description": "Google Cloud region for -profile googlebatch."
+    },
+    "gcp_spot": {
+      "type": "boolean",
+      "default": true,
+      "description": "Use Spot VMs on Google Cloud Batch (-profile googlebatch)."
+    },
+    "gcp_boot_disk_size": {
+      "type": "string",
+      "default": "50.GB",
+      "description": "Boot disk size for Google Cloud Batch worker VMs."
+    },
+    "aws_queue": {
+      "type": "string",
+      "default": "",
+      "description": "AWS Batch job queue name or ARN for -profile awsbatch."
+    },
+    "aws_region": {
+      "type": "string",
+      "default": "us-east-1",
+      "description": "AWS region for -profile awsbatch."
+    },
+    "aws_cli_path": {
+      "type": "string",
+      "default": "/home/ec2-user/miniconda/bin/aws",
+      "description": "Path to the AWS CLI inside the AMI used by AWS Batch."
+    },
+    "aws_job_role": {
+      "type": "string",
+      "default": "",
+      "description": "Optional IAM Job Role ARN for AWS Batch tasks."
+    },
+    "cloud_workdir": {
+      "type": "string",
+      "default": "",
+      "description": "Optional cloud object-storage workDir (e.g. gs://bucket/work or s3://bucket/work)."
     }
   }
 }

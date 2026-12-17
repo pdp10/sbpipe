@@ -19,21 +19,10 @@ import re
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import pandas as pd
 
 from sbpipe.analysis.plots import scatterplot_w_colour
 from sbpipe.analysis.themes import apply_theme, basic_theme, validate_plot_format
-
-
-def _read_table(path: str | Path) -> pd.DataFrame:
-    file_path = Path(path)
-    with file_path.open("r", encoding="utf-8") as fh:
-        header = fh.readline()
-    if "\t" in header:
-        return pd.read_csv(file_path, sep="\t")
-    if "," in header:
-        return pd.read_csv(file_path, sep=",")
-    return pd.read_csv(file_path, sep=None, engine="python")
+from sbpipe.analysis.themes import read_table as _read_table
 
 
 def plot_double_param_scan_data(

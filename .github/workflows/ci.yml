@@ -122,9 +122,11 @@ jobs:
       - name: Install Nextflow
         uses: nf-core/setup-nextflow@v2
 
-      - name: Validate Nextflow configuration and workflow syntax
+      - name: Validate Nextflow configuration, profiles, and workflow syntax
         run: |
-          nextflow config workflows/sbpipe_sim.nf > /dev/null
+          for prof in standard docker singularity apptainer slurm sge lsf pbspro googlebatch awsbatch slurm,apptainer; do
+            nextflow config workflows/sbpipe_sim.nf -profile "$prof" > /dev/null
+          done
           for wf in workflows/sbpipe_sim.nf workflows/sbpipe_ps1.nf workflows/sbpipe_ps2.nf workflows/sbpipe_pe.nf; do
             echo "Checking $wf"
             nextflow inspect "$wf" -c workflows/nextflow.config > /dev/null || nextflow lint "$wf"

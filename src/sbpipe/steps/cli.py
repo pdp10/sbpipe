@@ -72,7 +72,7 @@ def cmd_generate_data(infile: Path, copasi: bool) -> None:
     """Execute a model file to generate simulation or estimation output."""
     try:
         data_generation.generate_data(infile, copasi=copasi)
-    except OSError as exc:
+    except (OSError, RuntimeError) as exc:
         raise click.ClickException(str(exc)) from exc
 
 

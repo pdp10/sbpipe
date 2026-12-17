@@ -16,31 +16,60 @@ Install `sbpipe` (Python >=3.14) and [Nextflow](https://www.nextflow.io/) (>=24.
 ```bash
 pip install -e .
 
-# Time-course simulation (PNG plots inline in Markdown report by default)
-nextflow run workflows/sbpipe_sim.nf -params-file workflows/params_sim.yaml
-
-# Override plot format (png, svg, or pdf)
-nextflow run workflows/sbpipe_sim.nf -params-file workflows/params_sim.yaml --plot_format svg
-
-# Single-parameter scan
-nextflow run workflows/sbpipe_ps1.nf -params-file workflows/params_ps1.yaml
-
-# Double-parameter scan
-nextflow run workflows/sbpipe_ps2.nf -params-file workflows/params_ps2.yaml
-
-# Parameter estimation
-nextflow run workflows/sbpipe_pe.nf -params-file workflows/params_pe.yaml
+sbpipe validate-params workflows/params_sim.yaml
+sbpipe run sim -p workflows/params_sim.yaml
+sbpipe run ps1 -p workflows/params_ps1.yaml
+sbpipe run ps2 -p workflows/params_ps2.yaml
+sbpipe run pe  -p workflows/params_pe.yaml
 ```
 
-## Execution & Container Profiles
-
-Profiles are configured in `nextflow.config` and can be combined with `-profile`:
-
-- Local & HPC executors: `standard`, `slurm`, `sge`, `lsf`
-- Containers (using `ghcr.io/pdp10/sbpipe:5.0.0`): `docker`, `singularity`, `apptainer`
-
-Example running on Slurm with Singularity:
+Override plot format (`png`, `svg`, or `pdf`):
 
 ```bash
-nextflow run workflows/sbpipe_sim.nf -params-file workflows/params_sim.yaml -profile slurm,singularity
+sbpipe run sim -p workflows/params_sim.yaml --plot-format svg
+```
+
+## Resource Labels & Execution Reports
+
+Processes are tagged with `process_single` (1 CPU / 2 GB), `process_medium` (2 CPUs / 6 GB), or `process_high` (4 CPUs / 16 GB), with automatic retry (`maxRetries = 2`) and scaled memory/time on transient scheduler or OOM exits. Every run writes execution reports to `${params.outdir}/pipeline_info/` (`execution_report.html`, `execution_timeline.html`, `execution_trace.txt`).
+
+## Execution Profiles (Local, Containers, HPC, Google Cloud & AWS)
+
+Profiles are configured in `nextflow.config` and can be combined with `--profile` (or `-profile`):
+
+- **Local**: `standard`
+- **Containers**: `docker`, `singularity`, `apptainer` (defaults to `ghcr.io/pdp10/sbpipe:5.0.0`, overridable via `--container_image`)
+- **HPC clusters**: `slurm`, `sge`, `lsf`, `pbspro` (optional `--hpc_queue`, `--hpc_cluster_options`, `--hpc_queue_size`)
+- **Google Cloud Batch**: `googlebatch`
+- **AWS Batch**: `awsbatch`
+
+### HPC Example (SLURM + Apptainer)
+
+```bash
+sbpipe run pe -p params_pe.yaml \
+    --profile slurm,apptainer \
+    --hpc_queue compute \
+    --hpc_cluster_options "--account=my_lab"
+```
+
+### Google Cloud Batch Example
+
+```bash
+sbpipe run pe -p params_pe.yaml \
+    --profile googlebatch \
+    --gcp_project my-gcp-project \
+    --gcp_region us-central1 \
+    --cloud_workdir gs://my-sbpipe-bucket/work \
+    --outdir gs://my-sbpipe-bucket/results
+```
+
+### AWS Batch Example
+
+```bash
+sbpipe run pe -p params_pe.yaml \
+    --profile awsbatch \
+    --aws_queue my-batch-queue \
+    --aws_region us-east-1 \
+    --cloud_workdir s3://my-sbpipe-bucket/work \
+    --outdir s3://my-sbpipe-bucket/results
 ```

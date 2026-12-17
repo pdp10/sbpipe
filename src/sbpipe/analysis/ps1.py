@@ -20,13 +20,9 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 
 from sbpipe.analysis.themes import apply_theme, color_ramp_palette, tc_theme, validate_plot_format
-
-
-def _read_table(path: str | Path) -> pd.DataFrame:
-    return pd.read_csv(path, sep=None, engine="python")
+from sbpipe.analysis.themes import read_table as _read_table
 
 
 def get_sorted_level_indexes(files: Sequence[str | Path]) -> list[int]:

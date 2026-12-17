@@ -13,6 +13,7 @@ include {
 } from './modules/common'
 
 process SBPIPE_SIM_POSTPROC {
+    label 'process_single'
     publishDir { "${params.outdir}/${model_name}/sim_postproc" }, mode: 'copy'
 
     input:
@@ -35,6 +36,7 @@ process SBPIPE_SIM_POSTPROC {
 }
 
 process SBPIPE_SIM_SUMMARISE_DATA {
+    label 'process_single'
     publishDir { "${params.outdir}/${model_name}/sim_postproc_by_var" }, mode: 'copy'
 
     input:
@@ -56,6 +58,7 @@ process SBPIPE_SIM_SUMMARISE_DATA {
 }
 
 process SBPIPE_SIM_GEN_STATS_TABLE {
+    label 'process_single'
     publishDir { "${params.outdir}/${model_name}/sim_stats" }, mode: 'copy'
 
     input:
@@ -75,6 +78,7 @@ process SBPIPE_SIM_GEN_STATS_TABLE {
 }
 
 process SBPIPE_SIM_PLOT_SEP {
+    label 'process_medium'
     publishDir { "${params.outdir}/${model_name}/sim_plots" }, mode: 'copy'
 
     input:
@@ -104,6 +108,7 @@ process SBPIPE_SIM_PLOT_SEP {
 }
 
 process SBPIPE_SIM_PLOT_COMB {
+    label 'process_medium'
     publishDir { "${params.outdir}/${model_name}/sim_plots" }, mode: 'copy'
 
     input:
@@ -133,6 +138,7 @@ process SBPIPE_SIM_PLOT_COMB {
 }
 
 process SBPIPE_SIM_MARKDOWN_REPORT {
+    label 'process_single'
     publishDir { "${params.outdir}/${model_name}" }, mode: 'copy'
 
     input:

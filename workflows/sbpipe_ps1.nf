@@ -13,6 +13,7 @@ include {
 } from './modules/common'
 
 process SBPIPE_PS1_POSTPROC {
+    label 'process_single'
     publishDir { "${params.outdir}/${model_name}/ps1_postproc" }, mode: 'copy'
 
     input:
@@ -37,6 +38,7 @@ process SBPIPE_PS1_POSTPROC {
 }
 
 process SBPIPE_PS1_PLOT {
+    label 'process_medium'
     publishDir { "${params.outdir}/${model_name}/ps1_plots" }, mode: 'copy'
 
     input:
@@ -70,6 +72,7 @@ process SBPIPE_PS1_PLOT {
 }
 
 process SBPIPE_PS1_MARKDOWN_REPORT {
+    label 'process_single'
     publishDir { "${params.outdir}/${model_name}" }, mode: 'copy'
 
     input:

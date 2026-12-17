@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 from sbpipe.utils.dependencies import which
-from sbpipe.utils.parcomp import run_cmd
+from sbpipe.utils.parcomp import run_checked
 
 
 def run_copasi_model(infile: str | Path) -> None:
@@ -26,14 +26,14 @@ def run_copasi_model(infile: str | Path) -> None:
     copasi_exe = which("CopasiSE")
     if copasi_exe is None:
         raise FileNotFoundError("CopasiSE not found on PATH.")
-    run_cmd(f"{copasi_exe} {infile}")
+    run_checked([copasi_exe, str(infile)])
 
 
 def run_generic_model(infile: str | Path) -> None:
     """Run a Python (or Python-wrapped) model script writing to <infile>.csv."""
     in_path = Path(infile)
     out_csv = in_path.with_suffix(".csv")
-    run_cmd(f"{sys.executable} {in_path} {out_csv}")
+    run_checked([sys.executable, str(in_path), str(out_csv)])
 
 
 def generate_data(infile: str | Path, copasi: bool = False) -> None:

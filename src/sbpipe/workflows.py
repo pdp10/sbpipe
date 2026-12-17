@@ -135,7 +135,7 @@ def launch_workflow(
     )
     if dry_run:
         return subprocess.CompletedProcess(cmd, 0, stdout=" ".join(cmd) + "\n", stderr="")
-    return subprocess.run(cmd, cwd=workdir, check=False, text=True)
+    return subprocess.run(cmd, cwd=workdir, check=False, text=True)  # noqa: S603
 
 
 @click.command(

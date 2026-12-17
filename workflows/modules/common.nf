@@ -3,6 +3,7 @@
  */
 
 process SBPIPE_MODEL_CHECKING {
+    label 'process_single'
     publishDir { "${params.outdir}/${model_name}/${publish_subdir}" }, mode: 'copy'
 
     input:
@@ -26,6 +27,7 @@ process SBPIPE_MODEL_CHECKING {
 }
 
 process SBPIPE_PREPROC {
+    label 'process_single'
     publishDir { "${params.outdir}/${model_name}/${publish_subdir}" }, mode: 'copy'
 
     input:
@@ -48,6 +50,7 @@ process SBPIPE_PREPROC {
 }
 
 process SBPIPE_GEN_DATA {
+    label 'process_medium'
     publishDir { "${params.outdir}/${model_name}/${publish_subdir}" }, mode: 'copy'
 
     input:
@@ -68,6 +71,7 @@ process SBPIPE_GEN_DATA {
 }
 
 process SBPIPE_GEN_DATA_WITH_DATASETS {
+    label 'process_medium'
     publishDir { "${params.outdir}/${model_name}/${publish_subdir}" }, mode: 'copy'
 
     input:

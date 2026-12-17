@@ -13,6 +13,8 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -42,6 +44,20 @@ def test_themes_and_palettes() -> None:
     assert themes.validate_plot_format(" pdf ") == "pdf"
     with pytest.raises(ValueError, match="Unsupported plot_format"):
         themes.validate_plot_format("bmp")
+
+
+def test_read_table_delimiters(tmp_path: Path) -> None:
+    tsv = tmp_path / "a.tsv"
+    tsv.write_text("Time\tX\n0\t1.5\n", encoding="utf-8")
+    assert list(themes.read_table(tsv).columns) == ["Time", "X"]
+
+    csv_f = tmp_path / "b.csv"
+    csv_f.write_text("Time,X\n0,2.5\n", encoding="utf-8")
+    assert list(themes.read_table(csv_f, usecols=["X"]).columns) == ["X"]
+
+    sp = tmp_path / "c.txt"
+    sp.write_text("Time;X\n0;3.5\n", encoding="utf-8")
+    assert list(themes.read_table(sp).columns) == ["Time", "X"]
 
 
 def test_normalise_vec_success_and_edge_cases() -> None:

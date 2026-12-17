@@ -52,7 +52,10 @@ def test_preproc_success_and_missing_input(tmp_path: Path) -> None:
 
 
 def test_data_generation_success_and_failures(tmp_path: Path) -> None:
-    model_py = tmp_path / "simple_1.py"
+    # Include a space in the directory path to ensure argument-list execution handles spaces safely
+    spaced_dir = tmp_path / "my models dir"
+    spaced_dir.mkdir()
+    model_py = spaced_dir / "simple_1.py"
     model_py.write_text(
         "import sys\n"
         "from pathlib import Path\n"
@@ -60,14 +63,20 @@ def test_data_generation_success_and_failures(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     data_generation.generate_data(model_py, copasi=False)
-    assert (tmp_path / "simple_1.csv").read_text(encoding="utf-8") == "time\tX\n0\t1\n"
+    assert (spaced_dir / "simple_1.csv").read_text(encoding="utf-8") == "time\tX\n0\t1\n"
+
+    # Failing model script must raise RuntimeError with stderr rather than succeeding silently
+    bad_py = tmp_path / "failing_1.py"
+    bad_py.write_text("import sys\nsys.stderr.write('boom error\\n')\nsys.exit(2)\n", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="boom error"):
+        data_generation.generate_data(bad_py, copasi=False)
 
     with (
         patch("sbpipe.steps.data_generation.which", return_value="/usr/bin/CopasiSE"),
-        patch("sbpipe.steps.data_generation.run_cmd") as mock_cmd,
+        patch("sbpipe.steps.data_generation.run_checked") as mock_cmd,
     ):
         data_generation.generate_data(tmp_path / "m_1.cps", copasi=True)
-        assert mock_cmd.call_args[0][0].startswith("/usr/bin/CopasiSE ")
+        assert mock_cmd.call_args[0][0] == ["/usr/bin/CopasiSE", str(tmp_path / "m_1.cps")]
 
     with (
         patch("sbpipe.steps.data_generation.which", return_value=None),

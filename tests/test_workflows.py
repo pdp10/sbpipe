@@ -45,8 +45,25 @@ def test_nextflow_config_and_shared_module_exist() -> None:
     assert "manifest" in content
     assert "profiles" in content
     assert "plot_format" in content
-    for profile in ("standard", "docker", "singularity", "apptainer", "slurm", "sge", "lsf"):
+    for profile in (
+        "standard",
+        "docker",
+        "singularity",
+        "apptainer",
+        "slurm",
+        "sge",
+        "lsf",
+        "pbspro",
+        "googlebatch",
+        "awsbatch",
+    ):
         assert f"{profile} {{" in content
+    assert "withLabel: process_single" in content
+    assert "withLabel: process_medium" in content
+    assert "withLabel: process_high" in content
+    assert "timeline {" in content
+    assert "report {" in content
+    assert "trace {" in content
     assert "5.0.0" in content
 
     common_nf = WORKFLOWS_DIR / "modules" / "common.nf"
@@ -203,3 +220,9 @@ def test_project_devops_and_docs_configs_valid() -> None:
     assert not (REPO_ROOT / "docs" / "sbpipe.pdf").exists()
     assert not (REPO_ROOT / "docs" / "conf.py").exists()
     assert not (REPO_ROOT / "conda_recipe" / "sbpipe_dependencies.sh").exists()
+
+    # Enforce zero print() calls and zero type: ignore suppressions in src/sbpipe
+    for py_file in (REPO_ROOT / "src" / "sbpipe").rglob("*.py"):
+        text = py_file.read_text(encoding="utf-8")
+        assert "print(" not in text, f"Unexpected print() in {py_file}"
+        assert "# type: ignore" not in text, f"Unexpected type: ignore in {py_file}"

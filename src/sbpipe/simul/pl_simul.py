@@ -17,6 +17,7 @@
 import logging
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 from sbpipe.simul.simul import Simul
@@ -56,14 +57,23 @@ class PLSimul(Simul):
         return self._options
 
     def replace_str_in_report(self, report: str | Path) -> None:
-        """Sanitize column names in a programming-language model report file."""
+        """Sanitize column names in a programming-language model report file using streaming I/O."""
         path = Path(report)
-        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
-        with path.open("w", encoding="utf-8") as file:
-            for i, line in enumerate(lines):
+        with (
+            path.open("r", encoding="utf-8") as src,
+            tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=path.parent,
+                delete=False,
+            ) as tmp,
+        ):
+            tmp_path = Path(tmp.name)
+            for i, line in enumerate(src):
                 if i == 0:
                     line = line.replace('"', "").replace("time", "Time")
                     cleaned = re.sub(r"\s+", "\t", re.sub(r"[^\w]", " ", line)).rstrip("\t")
-                    file.write(f"{cleaned}\n")
+                    tmp.write(f"{cleaned}\n")
                 else:
-                    file.write(line.rstrip("\t"))
+                    tmp.write(line.rstrip("\t"))
+        tmp_path.replace(path)

@@ -15,6 +15,7 @@
 
 """Simulation time-course statistics and plotting ported from sbpiper_sim.r."""
 
+import logging
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -29,11 +30,14 @@ from sbpipe.analysis.plots import (
     plot_raw_dataset,
     plot_repeated_tc,
 )
-from sbpipe.analysis.themes import apply_theme, tc_theme, validate_plot_format
+from sbpipe.analysis.themes import (
+    apply_theme,
+    tc_theme,
+    validate_plot_format,
+)
+from sbpipe.analysis.themes import read_table as _read_table
 
-
-def _read_table(path: str | Path) -> pd.DataFrame:
-    return pd.read_csv(path, sep=None, engine="python")
+logger = logging.getLogger("sbpipe")
 
 
 def skewness(x: np.ndarray | pd.Series | list[float], na_rm: bool = False) -> float:
@@ -71,7 +75,9 @@ def check_exp_dataset(exp_dataset: str | Path, plot_exp_dataset: bool = False) -
     path = Path(exp_dataset)
     if path.is_file() and path.suffix.lower() == ".csv":
         return True
-    print(f"Warning: experimental data set file {exp_dataset} does not exist or not specified. Skip.")
+    logger.warning(
+        "Experimental data set file %s does not exist or was not specified. Skipping.", exp_dataset
+    )
     return False
 
 

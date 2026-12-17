@@ -38,13 +38,10 @@ from sbpipe.analysis.plots import (
     scatterplot_w_colour,
 )
 from sbpipe.analysis.themes import apply_theme, basic_theme, pca_theme, validate_plot_format
+from sbpipe.analysis.themes import read_table as _read_table
 
 OBJVAL_COL = "ObjVal"
 _MAD_CONSTANT = 1.4826  # matches R stats::mad() normal consistency constant
-
-
-def _read_table(path: str | Path, usecols: Sequence[str] | None = None) -> pd.DataFrame:
-    return pd.read_csv(path, sep=None, engine="python", usecols=list(usecols) if usecols else None)
 
 
 def _apply_scientific(ax: Axes) -> None:

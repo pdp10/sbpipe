@@ -17,6 +17,7 @@
 import contextlib
 import logging
 import re
+import shutil
 import subprocess
 from collections.abc import Iterable, Iterator
 from pathlib import Path
@@ -98,12 +99,18 @@ def remove_file_silently(filename: str | Path) -> None:
 
 def git_pull(repo_name: str | Path) -> None:
     """Pull a git repository."""
-    subprocess.run(["git", "-C", str(repo_name), "pull"], check=False)
+    git_exe = shutil.which("git")
+    if git_exe is None:
+        raise FileNotFoundError("git executable not found on PATH.")
+    subprocess.run([git_exe, "-C", str(repo_name), "pull"], check=False)  # noqa: S603
 
 
 def git_clone(repo: str) -> None:
     """Clone a git repository."""
-    subprocess.run(["git", "clone", repo], check=False)
+    git_exe = shutil.which("git")
+    if git_exe is None:
+        raise FileNotFoundError("git executable not found on PATH.")
+    subprocess.run([git_exe, "clone", repo], check=False)  # noqa: S603
 
 
 def git_retrieve(repo: str) -> None:

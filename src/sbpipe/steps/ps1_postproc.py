@@ -14,6 +14,7 @@
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
 
+import logging
 import re
 import shutil
 from itertools import islice
@@ -21,6 +22,8 @@ from pathlib import Path
 
 from sbpipe.simul import pl_simul
 from sbpipe.simul.copasi import copasi as copasi_simul
+
+logger = logging.getLogger("sbpipe")
 
 
 def ps1_header_init(report: str | Path, scanned_par: str) -> list[str]:
@@ -66,9 +69,11 @@ def generic_postproc(
             scanned_par_index = j
             break
     if scanned_par_index == -1:
-        print(
-            f"Column index for {scanned_par}: {scanned_par_index}. "
-            f"Species not found! You must add {scanned_par} to the Copasi report."
+        logger.warning(
+            "Column index for %s: %d. Species not found! You must add %s to the Copasi report.",
+            scanned_par,
+            scanned_par_index,
+            scanned_par,
         )
         return
 

@@ -13,6 +13,7 @@ include {
 } from './modules/common'
 
 process SBPIPE_PE_POSTPROC {
+    label 'process_single'
     publishDir { "${params.outdir}/${model_name}/pe_postproc" }, mode: 'copy'
 
     input:
@@ -35,6 +36,7 @@ process SBPIPE_PE_POSTPROC {
 }
 
 process SBPIPE_PE_COLLECT {
+    label 'process_single'
     publishDir { "${params.outdir}/${model_name}" }, mode: 'copy'
 
     input:
@@ -58,6 +60,7 @@ process SBPIPE_PE_COLLECT {
 }
 
 process SBPIPE_PE_PREPROC_BEST {
+    label 'process_single'
     publishDir { "${params.outdir}/${model_name}" }, mode: 'copy'
 
     input:
@@ -86,6 +89,7 @@ process SBPIPE_PE_PREPROC_BEST {
 }
 
 process SBPIPE_PE_PREPROC_ALL {
+    label 'process_medium'
     publishDir { "${params.outdir}/${model_name}" }, mode: 'copy'
 
     input:
@@ -117,6 +121,7 @@ process SBPIPE_PE_PREPROC_ALL {
 }
 
 process SBPIPE_PE_SAMPLED_PLE {
+    label 'process_medium'
     publishDir { "${params.outdir}/${model_name}/pe_plots" }, mode: 'copy'
 
     input:
@@ -145,6 +150,7 @@ process SBPIPE_PE_SAMPLED_PLE {
 }
 
 process SBPIPE_PE_COMBINE_PLE_STATS {
+    label 'process_single'
     publishDir { "${params.outdir}/${model_name}" }, mode: 'copy'
 
     input:
@@ -163,6 +169,7 @@ process SBPIPE_PE_COMBINE_PLE_STATS {
 }
 
 process SBPIPE_PE_DENSITY_BEST {
+    label 'process_single'
     publishDir { "${params.outdir}/${model_name}/pe_plots" }, mode: 'copy'
 
     input:
@@ -192,6 +199,7 @@ process SBPIPE_PE_DENSITY_BEST {
 }
 
 process SBPIPE_PE_COMBINE_BEST_FITS_STATS {
+    label 'process_single'
     publishDir { "${params.outdir}/${model_name}" }, mode: 'copy'
 
     input:
@@ -210,6 +218,7 @@ process SBPIPE_PE_COMBINE_BEST_FITS_STATS {
 }
 
 process SBPIPE_PE_DENSITY_CL {
+    label 'process_medium'
     publishDir { "${params.outdir}/${model_name}/pe_plots" }, mode: 'copy'
 
     input:
@@ -239,6 +248,7 @@ process SBPIPE_PE_DENSITY_CL {
 }
 
 process SBPIPE_PE_PCA {
+    label 'process_medium'
     publishDir { "${params.outdir}/${model_name}/pe_plots" }, mode: 'copy'
 
     input:
@@ -262,6 +272,7 @@ process SBPIPE_PE_PCA {
 }
 
 process SBPIPE_PE_2D_PLE_BEST {
+    label 'process_medium'
     publishDir { "${params.outdir}/${model_name}/pe_plots" }, mode: 'copy'
 
     input:
@@ -291,6 +302,7 @@ process SBPIPE_PE_2D_PLE_BEST {
 }
 
 process SBPIPE_PE_2D_PLE_CL {
+    label 'process_medium'
     publishDir { "${params.outdir}/${model_name}/pe_plots" }, mode: 'copy'
 
     input:
@@ -321,6 +333,7 @@ process SBPIPE_PE_2D_PLE_CL {
 }
 
 process SBPIPE_PE_OBJVAL_VS_ITERS {
+    label 'process_single'
     publishDir { "${params.outdir}/${model_name}/pe_plots" }, mode: 'copy'
 
     input:
@@ -342,6 +355,7 @@ process SBPIPE_PE_OBJVAL_VS_ITERS {
 }
 
 process SBPIPE_PE_MARKDOWN_REPORT {
+    label 'process_single'
     publishDir { "${params.outdir}/${model_name}" }, mode: 'copy'
 
     input:

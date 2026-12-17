@@ -13,6 +13,7 @@ include {
 } from './modules/common'
 
 process SBPIPE_PS2_POSTPROC {
+    label 'process_medium'
     publishDir { "${params.outdir}/${model_name}/ps2_postproc" }, mode: 'copy'
 
     input:
@@ -35,6 +36,7 @@ process SBPIPE_PS2_POSTPROC {
 }
 
 process SBPIPE_PS2_PLOT {
+    label 'process_high'
     publishDir { "${params.outdir}/${model_name}/ps2_plots" }, mode: 'copy'
 
     input:
@@ -59,6 +61,7 @@ process SBPIPE_PS2_PLOT {
 }
 
 process SBPIPE_PS2_MARKDOWN_REPORT {
+    label 'process_single'
     publishDir { "${params.outdir}/${model_name}" }, mode: 'copy'
 
     input:

@@ -17,7 +17,7 @@
   - `workflows/sbpipe_pe.nf` — Parameter estimation, sampled 1D/2D PLE, density, and PCA analysis
 - **Unified Click CLI**: Single `sbpipe` entry point with subcommands (`create-project`, `validate-params`, `run`, `move-datasets`, `cleanup`, `step`, `logo`, `license`). Workflows are bundled inside the Python package.
 - **Simulator Flexibility**: Supports COPASI (`CopasiSE`, with optional `python-copasi` / `copasi-basico` model checking) and models written in Python (or wrapped via Python for R, Java, Octave, etc.).
-- **Containers & HPC Profiles**: Ready-to-run `Dockerfile` and Nextflow profiles (`standard`, `docker`, `singularity`, `apptainer`, `slurm`, `sge`, `lsf`).
+- **Containers, HPC & Cloud Profiles**: Multi-stage `Dockerfile` (default + `--target copasi`) and Nextflow profiles for local/containers (`standard`, `docker`, `singularity`, `apptainer`), HPC (`slurm`, `sge`, `lsf`, `pbspro`), Google Cloud Batch (`googlebatch`), and AWS Batch (`awsbatch`).
 
 ## Installation
 
