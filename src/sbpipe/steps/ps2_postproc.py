@@ -15,7 +15,6 @@
 
 
 import re
-from contextlib import ExitStack
 from pathlib import Path
 
 from sbpipe.simul import pl_simul
@@ -49,19 +48,18 @@ def generic_postproc(
     rep = re.findall(r"_\d+\.csv", out_str)[0]
     filetemplate = out_str.replace(rep, "")
 
-    with ExitStack() as stack:
-        filesout = [
-            stack.enter_context(
-                Path(f"{filetemplate}__rep{rep[:-4]}__tp_{k}.csv").open("w", encoding="utf-8")
-            )
-            for k in timepoints
-        ]
-        for fileout in filesout:
+    buckets: dict[int, list[str]] = {k: [] for k in timepoints}
+    for line in data_lines:
+        tp = line.rstrip().split("\t")[0]
+        if "." not in tp and tp.isdigit():
+            tp_int = int(tp)
+            if tp_int in buckets:
+                buckets[tp_int].append(line)
+
+    for k in timepoints:
+        with Path(f"{filetemplate}__rep{rep[:-4]}__tp_{k}.csv").open("w", encoding="utf-8") as fileout:
             fileout.write(header)
-        for line in data_lines:
-            tp = line.rstrip().split("\t")[0]
-            if "." not in tp and tp.isdigit() and int(tp) in timepoints:
-                filesout[int(tp)].write(line)
+            fileout.writelines(buckets[k])
 
 
 def ps2_postproc(

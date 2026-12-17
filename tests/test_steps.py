@@ -126,6 +126,18 @@ def test_ps2_postproc_success_and_unsuccessful_paths(tmp_path: Path) -> None:
     with pytest.raises(IndexError):
         ps2_postproc.ps2_postproc(infile, out_dir / "no_suffix.csv", sim_length=1, copasi=False)
 
+    # Large sim_length (>1024) must not exhaust OS file descriptor limits
+    many_tp = tmp_path / "many_1.csv"
+    many_tp.write_text(
+        "Time\tP1\tP2\tY\n" + "".join(f"{tp}\t1\t2\t{tp}\n" for tp in range(1100)),
+        encoding="utf-8",
+    )
+    many_out = tmp_path / "many_post"
+    many_out.mkdir()
+    ps2_postproc.ps2_postproc(many_tp, many_out / "many_1.csv", sim_length=1099, copasi=False)
+    assert (many_out / "many__rep_1__tp_0.csv").exists()
+    assert (many_out / "many__rep_1__tp_1099.csv").exists()
+
 
 def test_pe_collection_and_model_checking(tmp_path: Path) -> None:
     in_dir = tmp_path / "in"
