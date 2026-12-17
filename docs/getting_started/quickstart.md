@@ -66,12 +66,44 @@ Results are written under `Results/<model_name>/`:
 - `sim_stats/` — Summary statistics CSV tables per variable
 - `sim_postproc/` and `sim_postproc_by_var/` — Cleaned per-repeat and per-variable CSV tables
 
+## Try the Bundled Demos
+
+### Native Python Demo (No External Simulator Required)
+
+Run all four workflows on the pure-Python insulin-receptor models in `tests/data/python/`:
+
+```bash
+mkdir -p /tmp/sbpipe_demo && cp -r tests/data/python/* /tmp/sbpipe_demo/
+cd /tmp/sbpipe_demo
+
+sbpipe run sim -p insulin_receptor.yaml
+sbpipe run ps1 -p insulin_receptor_ps1.yaml
+sbpipe run ps2 -p insulin_receptor_ps2.yaml
+sbpipe run pe  -p insulin_receptor_pe.yaml
+```
+
+### COPASI Demo (Requires `CopasiSE`)
+
+If `CopasiSE` is on your `PATH` (or using `docker build --target copasi -t sbpipe:5.0.0-copasi .`), run the `.cps` examples in `tests/data/copasi/`:
+
+```bash
+mkdir -p /tmp/sbpipe_copasi_demo && cp -r tests/data/copasi/* /tmp/sbpipe_copasi_demo/
+cd /tmp/sbpipe_copasi_demo
+
+sbpipe run sim -p ir_model_stoch_simul.yaml
+sbpipe run ps1 -p ir_model_ir_beta_inhib_stoch.yaml
+sbpipe run ps2 -p ir_model_insulin_ir_beta_dbl_stoch_inhib.yaml
+sbpipe run pe  -p ir_model_param_estim.yaml
+```
+
 ## CLI Utilities
 
 All helper tools are accessible as subcommands under `sbpipe` (as well as standalone aliases):
 
 ```bash
 sbpipe create-project my_project
+sbpipe validate-params params_sim.yaml
+sbpipe run sim -p params_sim.yaml
 sbpipe move-datasets -n model_name -i input_dir -o output_dir
 sbpipe cleanup --root-dir .
 sbpipe step --help

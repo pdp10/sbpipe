@@ -39,29 +39,63 @@ Or pull the container image from GHCR:
 docker pull ghcr.io/pdp10/sbpipe:5.0.0
 ```
 
-## Quick Start
+## Running the Demo
 
-Create a project directory structure:
+### Native Python Demo (No External Simulator Required)
+
+The repository includes self-contained pure-Python insulin-receptor models (`simulator: "Python"`, solved with `scipy.integrate.odeint`, NumPy, and pandas) under `tests/data/python/` covering all four workflows. Copy them to a temporary folder so your checkout stays clean:
+
+```bash
+mkdir -p /tmp/sbpipe_demo && cp -r tests/data/python/* /tmp/sbpipe_demo/
+cd /tmp/sbpipe_demo
+
+# Validate parameter files against workflows/nextflow_schema.json
+sbpipe validate-params insulin_receptor.yaml
+
+# Run all 4 Nextflow DSL2 workflows (PNG inline plots + Markdown reports by default)
+sbpipe run sim -p insulin_receptor.yaml
+sbpipe run ps1 -p insulin_receptor_ps1.yaml
+sbpipe run ps2 -p insulin_receptor_ps2.yaml
+sbpipe run pe  -p insulin_receptor_pe.yaml
+```
+
+Inspect the generated Markdown reports (with embedded summary statistics tables and inline plots) under `/tmp/sbpipe_demo/Results/`:
+
+- `Results/insulin_receptor/report_sim_insulin_receptor.md` (+ `sim_plots/`, `sim_stats/`)
+- `Results/insulin_receptor_ps1/report_ps1_insulin_receptor_ps1.md` (+ `ps1_plots/`)
+- `Results/insulin_receptor_ps2/report_ps2_insulin_receptor_ps2.md` (+ `ps2_plots/`)
+- `Results/insulin_receptor_pe/report_pe_insulin_receptor_pe.md` (+ `pe_plots/`, `param_estim_*.csv`)
+
+Override plot format (`png`, `svg`, or `pdf`) or select a container/HPC profile on any workflow:
+
+```bash
+sbpipe run sim -p insulin_receptor.yaml --plot-format svg
+sbpipe run sim -p insulin_receptor.yaml --profile slurm,apptainer
+```
+
+### COPASI Demo (Requires `CopasiSE`)
+
+If [COPASI](https://copasi.org/) (`CopasiSE`) is on your `PATH` (or via `docker build --target copasi -t sbpipe:5.0.0-copasi .`), run the bundled `.cps` models from `tests/data/copasi/`:
+
+```bash
+mkdir -p /tmp/sbpipe_copasi_demo && cp -r tests/data/copasi/* /tmp/sbpipe_copasi_demo/
+cd /tmp/sbpipe_copasi_demo
+
+sbpipe run sim -p ir_model_stoch_simul.yaml
+sbpipe run ps1 -p ir_model_ir_beta_inhib_stoch.yaml
+sbpipe run ps2 -p ir_model_insulin_ir_beta_dbl_stoch_inhib.yaml
+sbpipe run pe  -p ir_model_param_estim.yaml
+```
+
+## Quick Start (Your Own Project)
+
+Create a new project directory structure (`Models/` and `Results/`):
 
 ```bash
 sbpipe create-project my_project
 ```
 
-Validate parameters and run a bundled Nextflow workflow:
-
-```bash
-sbpipe validate-params workflows/params_sim.yaml
-sbpipe run sim -p workflows/params_sim.yaml
-sbpipe run ps1 -p workflows/params_ps1.yaml
-sbpipe run ps2 -p workflows/params_ps2.yaml
-sbpipe run pe  -p workflows/params_pe.yaml
-```
-
-Override plot format (`png`, `svg`, or `pdf`) or select a container/HPC profile:
-
-```bash
-sbpipe run sim -p workflows/params_sim.yaml --plot-format svg --profile slurm,apptainer
-```
+Place your `.py` or `.cps` model and datasets inside `my_project/Models/`, create a YAML parameter file (using `workflows/params_*.yaml` as templates), and run `sbpipe run <sim|ps1|ps2|pe> -p <params.yaml>`.
 
 ## Development & Testing
 
