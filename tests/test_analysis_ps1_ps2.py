@@ -51,8 +51,8 @@ def test_ps1_sorted_levels_and_plotting(tmp_path: Path) -> None:
         xaxis_label="Time",
         yaxis_label="Level",
     )
-    assert (out_inhib / "m__rep_1__eval_IR_beta.pdf").is_file()
-    assert (out_inhib / "m__rep_1__eval_Y.pdf").is_file()
+    assert (out_inhib / "m__rep_1__eval_IR_beta.png").is_file()
+    assert (out_inhib / "m__rep_1__eval_Y.png").is_file()
 
     out_overexp = tmp_path / "out_overexp"
     ps1.sbpiper_ps1(
@@ -66,8 +66,9 @@ def test_ps1_sorted_levels_and_plotting(tmp_path: Path) -> None:
         max_level=200,
         levels_number=2,
         homogeneous_lines=False,
+        plot_format="svg",
     )
-    assert (out_overexp / "m__rep_1__eval_Y.pdf").is_file()
+    assert (out_overexp / "m__rep_1__eval_Y.svg").is_file()
 
     out_homog = tmp_path / "out_homog"
     ps1.sbpiper_ps1(
@@ -77,8 +78,12 @@ def test_ps1_sorted_levels_and_plotting(tmp_path: Path) -> None:
         outputdir=out_homog,
         run=1,
         homogeneous_lines=True,
+        plot_format="pdf",
     )
     assert (out_homog / "m__rep_1__eval_Y.pdf").is_file()
+
+    with pytest.raises(ValueError, match="Unsupported plot_format"):
+        ps1.sbpiper_ps1("m", True, in_dir, tmp_path / "bad_fmt", 1, plot_format="tiff")
 
     # Unsuccessful path: empty dir raises FileNotFoundError
     empty = tmp_path / "empty"
@@ -98,7 +103,11 @@ def test_ps2_plotting_and_empty_dir(tmp_path: Path) -> None:
     )
     out_dir = tmp_path / "ps2_out"
     ps2.sbpiper_ps2("m", "P1", "P2", in_dir, out_dir, run=1)
-    assert (out_dir / "m__eval_Readout__rep_1__tp_0.pdf").is_file()
+    assert (out_dir / "m__eval_Readout__rep_1__tp_0.png").is_file()
+
+    out_svg = tmp_path / "ps2_out_svg"
+    ps2.sbpiper_ps2("m", "P1", "P2", in_dir, out_svg, run=1, plot_format="svg")
+    assert (out_svg / "m__eval_Readout__rep_1__tp_0.svg").is_file()
 
     # Empty dir returns cleanly without crashing
     empty = tmp_path / "empty_ps2"

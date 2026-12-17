@@ -13,7 +13,7 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
-"""Matplotlib themes and palettes ported from sbpiper's ggplot2 themes."""
+"""Matplotlib themes, palettes, and plot-format helpers ported from sbpiper."""
 
 from collections.abc import Sequence
 
@@ -23,6 +23,18 @@ import numpy as np
 from matplotlib.axes import Axes
 
 matplotlib.use("Agg")
+
+SUPPORTED_PLOT_FORMATS = ("png", "svg", "pdf")
+
+
+def validate_plot_format(plot_format: str) -> str:
+    """Validate and normalize a matplotlib output image format ('png', 'svg', or 'pdf')."""
+    fmt = plot_format.strip().lower().lstrip(".")
+    if fmt not in SUPPORTED_PLOT_FORMATS:
+        raise ValueError(
+            f"Unsupported plot_format {plot_format!r}. Choose one of: {', '.join(SUPPORTED_PLOT_FORMATS)}."
+        )
+    return fmt
 
 
 def tc_theme(base_size: float = 14.0) -> dict[str, object]:

@@ -7,16 +7,20 @@ All notable changes to SBpipe are documented in this file.
 ### Breaking Changes
 - Dropped support for Python < 3.14; requires Python `>=3.14`.
 - Removed standalone Python workflow execution (`sbpipe/pl/`, cluster/multiprocessing runners in `parcomp.py`, and CLI flags `-s/-p/-d/-e`).
-- Replaced Snakemake workflows with **Nextflow DSL2** workflows under `workflows/` (`sbpipe_sim.nf`, `sbpipe_ps1.nf`, `sbpipe_ps2.nf`, `sbpipe_pe.nf`).
+- Replaced Snakemake workflows with modular **Nextflow DSL2** workflows under `workflows/` (`sbpipe_sim.nf`, `sbpipe_ps1.nf`, `sbpipe_ps2.nf`, `sbpipe_pe.nf`) sharing `workflows/modules/common.nf`.
 - Ported the `sbpiper` R package completely to Python (`sbpipe.analysis`) and removed all R/`sbpiper` runtime dependencies.
-- Replaced LaTeX/PDF reporting (`latex_reports.py`, `pdflatex`) with native Markdown reports (`sbpipe.report.markdown_reports`).
-- Migrated CLIs (`sbpipe`, `sbpipe-step`, `sbpipe_move_datasets`, `sbpipe_cleanup`) from `argparse` to `click`.
+- Replaced LaTeX/PDF reporting (`latex_reports.py`, `pdflatex`) with native Markdown reports (`sbpipe.report.markdown_reports`) featuring inline PNG/SVG plots and embedded summary statistics tables.
+- Unified `sbpipe` as a Click command group (`create-project`, `move-datasets`, `cleanup`, `step`, `logo`, `license`) while retaining console-script aliases (`sbpipe-step`, `sbpipe_move_datasets`, `sbpipe_cleanup`).
 
 ### Added
 - Industry-standard `src/sbpipe/` layout with PEP 621 `pyproject.toml`, PEP 561 `py.typed`, `ruff`, and `mypy` configuration.
-- Complete Python port of `sbpiper` statistics, time-course plots, parameter scans, 1D/2D sampled PLE, density histograms, and standardized PCA in `sbpipe.analysis`.
-- `sbpipe-step` Click CLI exposing atomic workflow steps for Nextflow processes.
-- GitHub Actions CI (`ci.yml`) and Release/PyPI CD (`release.yml`) workflows.
+- Configurable plot output formats (`png` default, `svg`, `pdf`) across `sbpipe.analysis`, `sbpipe-step`, and all Nextflow workflows.
+- `csv_to_markdown_table()` and `--stats-file` support embedding summary CSVs directly into `report_sim_*.md` and `report_pe_*.md`.
+- `workflows/nextflow_schema.json` (Draft 2020-12 JSON Schema) for parameter validation.
+- `Dockerfile`, `.dockerignore`, GHCR container release publishing, and Nextflow `docker`/`singularity`/`apptainer` profiles.
+- Modern PyPI `python-copasi` (`COPASI.CRootContainer`) preference with legacy `CCopasiRootContainer` fallback.
+- MkDocs Material documentation (`mkdocs.yml`, `docs/`) with `mkdocstrings` API reference and GitHub Pages deployment (`docs.yml`).
+- GitHub Actions CI (`ci.yml` including end-to-end Nextflow simulation execution), Release CD (`release.yml`), `.pre-commit-config.yaml`, and `.github/dependabot.yml`.
 - Consolidated test fixtures under `tests/data/` and comprehensive `pytest` unit test suite covering success and failure paths.
 
 ## [4.17.0] - 2018-05-02

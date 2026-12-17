@@ -15,11 +15,13 @@
 
 """SBpipe: Pipelines for systems modelling of biological networks."""
 
+import importlib
 import importlib.metadata
 import logging
 import platform
 from logging.config import fileConfig
 from pathlib import Path
+from typing import Any, cast
 
 import click
 
@@ -144,6 +146,29 @@ def create_project_structure(
     return True
 
 
+def _configure_logging(
+    nocolor: bool = False,
+    log_level: str = "",
+    quiet: bool = False,
+    verbose: bool = False,
+) -> None:
+    """Configure SBpipe logging based on CLI verbosity flags."""
+    if log_level:
+        set_logger(log_level.upper(), nocolor=nocolor)
+    elif quiet:
+        set_logger("CRITICAL", nocolor=nocolor)
+    elif verbose:
+        set_logger("DEBUG", nocolor=nocolor)
+    else:
+        set_logger(nocolor=nocolor)
+
+    logger = logging.getLogger("sbpipe")
+    logger.debug(platform.version())
+    logger.debug(platform.platform())
+    logger.debug("Python %s", platform.python_version())
+    logger.debug("SBpipe %s", sbpipe_version())
+
+
 def sbpipe(
     create_project: str = "",
     version: bool = False,
@@ -160,21 +185,7 @@ def sbpipe(
     are orchestrated via Nextflow (`workflows/*.nf`).
     """
     exit_status = 0
-
-    if log_level:
-        set_logger(log_level.upper(), nocolor=nocolor)
-    elif quiet:
-        set_logger("CRITICAL", nocolor=nocolor)
-    elif verbose:
-        set_logger("DEBUG", nocolor=nocolor)
-    else:
-        set_logger(nocolor=nocolor)
-
-    logger = logging.getLogger("sbpipe")
-    logger.debug(platform.version())
-    logger.debug(platform.platform())
-    logger.debug("Python %s", platform.python_version())
-    logger.debug("SBpipe %s", sbpipe_version())
+    _configure_logging(nocolor=nocolor, log_level=log_level, quiet=quiet, verbose=verbose)
 
     if version:
         click.echo(sbpipe_version())
@@ -189,8 +200,39 @@ def sbpipe(
     return exit_status
 
 
-@click.command(
+class _LazyGroup(click.Group):
+    """Click Group that lazily imports subcommands from ``module:attribute`` specs."""
+
+    def __init__(
+        self,
+        *args: Any,
+        lazy_subcommands: dict[str, tuple[str, str]] | None = None,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(*args, **kwargs)
+        self.lazy_subcommands: dict[str, tuple[str, str]] = lazy_subcommands or {}
+
+    def list_commands(self, ctx: click.Context) -> list[str]:
+        base = super().list_commands(ctx)
+        return sorted(set(base) | set(self.lazy_subcommands))
+
+    def get_command(self, ctx: click.Context, cmd_name: str) -> click.Command | None:
+        if cmd_name in self.lazy_subcommands:
+            module_path, attr_name = self.lazy_subcommands[cmd_name]
+            mod = importlib.import_module(module_path)
+            return cast(click.Command, getattr(mod, attr_name))
+        return super().get_command(ctx, cmd_name)
+
+
+@click.group(
     name="sbpipe",
+    cls=_LazyGroup,
+    lazy_subcommands={
+        "cleanup": ("sbpipe.sbpipe_cleanup", "main"),
+        "move-datasets": ("sbpipe.sbpipe_move_datasets", "main"),
+        "step": ("sbpipe.steps.cli", "cli"),
+    },
+    invoke_without_command=True,
     context_settings={"help_option_names": ["-h", "--help"]},
     epilog=(
         "Exit status: 0 if OK, 1 if trouble.\n\n"
@@ -199,27 +241,9 @@ def sbpipe(
     ),
 )
 @click.option(
-    "-c",
-    "--create-project",
-    metavar="NAME",
-    default="",
-    help="Create a project structure.",
-)
-@click.option(
-    "--license",
-    "show_license",
-    is_flag=True,
-    help="Show the license and exit.",
-)
-@click.option(
     "--nocolor",
     is_flag=True,
     help="Print logging messages without colors.",
-)
-@click.option(
-    "--logo",
-    is_flag=True,
-    help="Show the logo and exit.",
 )
 @click.option(
     "-q",
@@ -240,11 +264,10 @@ def sbpipe(
     help="Print debugging output.",
 )
 @click.version_option(sbpipe_version(), "-V", "--version", prog_name="sbpipe")
+@click.pass_context
 def main(
-    create_project: str,
-    show_license: bool,
+    ctx: click.Context,
     nocolor: bool,
-    logo: bool,
     quiet: bool,
     log_level: str | None,
     verbose: bool,
@@ -253,15 +276,43 @@ def main(
 
     Workflows are orchestrated via Nextflow (see workflows/).
     """
-    exit_code = sbpipe(
-        create_project=create_project,
-        version=False,
-        logo=logo,
-        license=show_license,
+    _configure_logging(
         nocolor=nocolor,
         log_level=log_level or "",
         quiet=quiet,
         verbose=verbose,
     )
-    if exit_code != 0:
-        raise click.exceptions.Exit(exit_code)
+    if ctx.invoked_subcommand is None:
+        click.echo(ctx.get_help())
+
+
+@main.command("create-project")
+@click.argument("name", metavar="NAME")
+@click.option(
+    "--models-folder",
+    default="Models",
+    show_default=True,
+    help="Subdirectory name for model files.",
+)
+@click.option(
+    "--working-folder",
+    default="Results",
+    show_default=True,
+    help="Subdirectory name for workflow outputs.",
+)
+def cmd_create_project(name: str, models_folder: str, working_folder: str) -> None:
+    """Create a standard SBpipe project structure (Models/ and Results/)."""
+    if not create_project_structure(name, models_folder=models_folder, working_folder=working_folder):
+        raise click.exceptions.Exit(1)
+
+
+@main.command("logo")
+def cmd_logo() -> None:
+    """Show the SBpipe ASCII logo."""
+    click.echo(sbpipe_logo())
+
+
+@main.command("license")
+def cmd_license() -> None:
+    """Show the SBpipe license."""
+    click.echo(sbpipe_license())

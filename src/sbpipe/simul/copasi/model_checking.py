@@ -29,21 +29,33 @@ else:
 logger = logging.getLogger("sbpipe")
 
 
+def has_copasi_bindings() -> bool:
+    """Return True when Python bindings for COPASI (`python-copasi` / `copasi-basico`) are available."""
+    return COPASI is not None
+
+
+def _add_datamodel() -> Any:
+    """Create a COPASI datamodel using modern `CRootContainer` with legacy fallback."""
+    if hasattr(COPASI, "CRootContainer"):
+        return COPASI.CRootContainer.addDatamodel()
+    return COPASI.CCopasiRootContainer.addDatamodel()
+
+
 def copasi_model_checking(
     model_filename: str | Path,
     fileout: str | Path,
     task_name: str = "",
 ) -> bool:
     """Perform basic model checking for a COPASI model file."""
-    if COPASI is None:
-        logger.warning("Python bindings for COPASI not found. Skipping COPASI model checking.")
+    if not has_copasi_bindings():
+        logger.warning(
+            "Python bindings for COPASI (python-copasi / copasi-basico) not found. "
+            "Skipping COPASI model checking."
+        )
         return True
 
     model_str = str(model_filename)
-    try:
-        data_model = COPASI.CCopasiRootContainer.addDatamodel()
-    except AttributeError:
-        data_model = COPASI.CRootContainer.addDatamodel()
+    data_model = _add_datamodel()
 
     COPASI.CCopasiMessage.clearDeque()
 

@@ -28,7 +28,7 @@ from sbpipe.analysis.plots import (
     plot_raw_dataset,
     plot_repeated_tc,
 )
-from sbpipe.analysis.themes import apply_theme, tc_theme
+from sbpipe.analysis.themes import apply_theme, tc_theme, validate_plot_format
 
 
 def _read_table(path: str | Path) -> pd.DataFrame:
@@ -174,8 +174,10 @@ def plot_comb_sims(
     column_to_read: str = "X1",
     yaxis_min: float | None = None,
     yaxis_max: float | None = None,
+    plot_format: str = "png",
 ) -> None:
-    """Plot combined simulation time courses (mean, mean±SD, mean±SD+CI95) as PDFs."""
+    """Plot combined simulation time courses (mean, mean±SD, mean±SD+CI95)."""
+    ext = validate_plot_format(plot_format)
     out_dir = Path(outputdir)
     out_dir.mkdir(parents=True, exist_ok=True)
     alpha = float(exp_dataset_alpha)
@@ -201,7 +203,7 @@ def plot_comb_sims(
             ax=ax,
         )
         apply_theme(ax, theme)
-        _save_fig(fig, out_dir / f"{base_stem}_{bar_type}.pdf")
+        _save_fig(fig, out_dir / f"{base_stem}_{bar_type}.{ext}")
 
         if column_to_read in df_exp.columns:
             fig_exp, ax_exp = plt.subplots(figsize=(8, 6))
@@ -224,7 +226,7 @@ def plot_comb_sims(
                 ax=ax_exp,
             )
             apply_theme(ax_exp, theme)
-            _save_fig(fig_exp, out_dir / f"{base_stem}_{bar_type}_w_exp_data.pdf")
+            _save_fig(fig_exp, out_dir / f"{base_stem}_{bar_type}_w_exp_data.{ext}")
 
 
 def plot_sep_sims(
@@ -239,8 +241,10 @@ def plot_sep_sims(
     column_to_read: str = "X1",
     yaxis_min: float | None = None,
     yaxis_max: float | None = None,
+    plot_format: str = "png",
 ) -> None:
-    """Plot separate simulation trajectories and scaled/unscaled heatmaps as PDFs."""
+    """Plot separate simulation trajectories and scaled/unscaled heatmaps."""
+    ext = validate_plot_format(plot_format)
     out_dir = Path(outputdir)
     out_dir.mkdir(parents=True, exist_ok=True)
     alpha = float(exp_dataset_alpha)
@@ -264,7 +268,7 @@ def plot_sep_sims(
         ax=ax,
     )
     apply_theme(ax, theme)
-    _save_fig(fig, out_dir / f"{base_stem}.pdf")
+    _save_fig(fig, out_dir / f"{base_stem}.{ext}")
 
     if column_to_read in df_exp.columns:
         fig_exp, ax_exp = plt.subplots(figsize=(8, 6))
@@ -288,9 +292,9 @@ def plot_sep_sims(
             ax=ax_exp,
         )
         apply_theme(ax_exp, theme)
-        _save_fig(fig_exp, out_dir / f"{base_stem}_w_exp_data.pdf")
+        _save_fig(fig_exp, out_dir / f"{base_stem}_w_exp_data.{ext}")
 
-    for scaled, suffix in ((True, "_heatmap_scaled.pdf"), (False, "_heatmap.pdf")):
+    for scaled, suffix in ((True, f"_heatmap_scaled.{ext}"), (False, f"_heatmap.{ext}")):
         fig_hm, ax_hm = plt.subplots(figsize=(8, 6))
         plot_heatmap_tc(
             df,
@@ -317,6 +321,7 @@ def sbpiper_sim(
     xaxis_label: str = "",
     yaxis_label: str = "",
     column_to_read: str = "X1",
+    plot_format: str = "png",
 ) -> None:
     """Run the full simulation summary, statistics, and plotting pipeline for one variable."""
     plot_exp = (
@@ -338,6 +343,7 @@ def sbpiper_sim(
             xaxis_label,
             yaxis_label,
             column_to_read,
+            plot_format=plot_format,
         )
     plot_comb_sims(
         repeats_dir,
@@ -349,4 +355,5 @@ def sbpiper_sim(
         xaxis_label,
         yaxis_label,
         column_to_read,
+        plot_format=plot_format,
     )

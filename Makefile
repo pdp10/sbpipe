@@ -1,7 +1,7 @@
-.PHONY: init lint format typecheck test build clean
+.PHONY: init lint format typecheck test docs build clean
 
 init:
-	pip install -e ".[dev]"
+	pip install -e ".[dev,docs]"
 
 lint:
 	ruff check src tests
@@ -18,9 +18,12 @@ typecheck:
 test:
 	pytest --cov=sbpipe
 
+docs:
+	mkdocs build --strict
+
 build:
 	python3 -m build
 
 clean:
-	rm -rf build dist *.egg-info .pytest_cache .mypy_cache .ruff_cache coverage.xml
-	sbpipe_cleanup
+	rm -rf build dist site *.egg-info .pytest_cache .mypy_cache .ruff_cache coverage.xml
+	sbpipe cleanup

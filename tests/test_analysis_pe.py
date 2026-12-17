@@ -128,32 +128,47 @@ def test_sbpiper_pe_end_to_end(tmp_path: Path) -> None:
     assert (tmp_path / "best_fits_log10_PCA_individuals_coord.csv").is_file()
     assert (tmp_path / "best_fits_log10_PCA_variables_coord.csv").is_file()
 
-    for expected_pdf in (
-        "ir_objval_vs_iter.pdf",
-        "ir_eigenvalues.pdf",
-        "ir_contrib_var_PC1.pdf",
-        "ir_individuals_PC1_PC2.pdf",
-        "ir_variables_PC1_PC2.pdf",
-        "ir_biplot_PC1_PC2.pdf",
-        "ir_approx_ple_k1.pdf",
-        "ir_best_fits_k1.pdf",
-        "ir_cl66_fits_k1.pdf",
-        "ir_cl95_fits_k1.pdf",
-        "ir_cl99_fits_k1.pdf",
-        "ir_ple_2d_best_fits_k1_k2.pdf",
-        "ir_ple_2d_cl66_fits_k1_k2.pdf",
-        "ir_ple_2d_cl95_fits_k1_k2.pdf",
-        "ir_ple_2d_cl99_fits_k1_k2.pdf",
+    for expected_png in (
+        "ir_objval_vs_iter.png",
+        "ir_eigenvalues.png",
+        "ir_contrib_var_PC1.png",
+        "ir_individuals_PC1_PC2.png",
+        "ir_variables_PC1_PC2.png",
+        "ir_biplot_PC1_PC2.png",
+        "ir_approx_ple_k1.png",
+        "ir_best_fits_k1.png",
+        "ir_cl66_fits_k1.png",
+        "ir_cl95_fits_k1.png",
+        "ir_cl99_fits_k1.png",
+        "ir_ple_2d_best_fits_k1_k2.png",
+        "ir_ple_2d_cl66_fits_k1_k2.png",
+        "ir_ple_2d_cl95_fits_k1_k2.png",
+        "ir_ple_2d_cl99_fits_k1_k2.png",
     ):
-        assert (plots_dir / expected_pdf).is_file(), f"Missing {expected_pdf}"
+        assert (plots_dir / expected_png).is_file(), f"Missing {expected_png}"
 
-    # Verify "All" threshold works as well
+    # Verify "All" threshold and alternate plot formats work as well
     pe.parameter_density_analysis(
-        "ir", tmp_path / "all_fits_log10.csv", "k1", plots_dir, "All", 50, summary_path
+        "ir",
+        tmp_path / "all_fits_log10.csv",
+        "k1",
+        plots_dir,
+        "All",
+        50,
+        summary_path,
+        plot_format="svg",
     )
-    assert (plots_dir / "ir_all_fits_k1.pdf").is_file()
+    assert (plots_dir / "ir_all_fits_k1.svg").is_file()
     pe.sampled_2d_ple_analysis(
-        "ir", tmp_path / "all_fits_log10.csv", "k1", "k2", plots_dir, "All", 50, summary_path
+        "ir",
+        tmp_path / "all_fits_log10.csv",
+        "k1",
+        "k2",
+        plots_dir,
+        "All",
+        50,
+        summary_path,
+        plot_format="pdf",
     )
     assert (plots_dir / "ir_ple_2d_all_fits_k1_k2.pdf").is_file()
 

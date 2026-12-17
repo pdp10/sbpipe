@@ -75,16 +75,19 @@ from sbpipe.analysis.sim import (
     summarise_data,
 )
 from sbpipe.analysis.themes import (
+    SUPPORTED_PLOT_FORMATS,
     apply_theme,
     basic_theme,
     color_ramp_palette,
     matlab_like_cmap,
     pca_theme,
     tc_theme,
+    validate_plot_format,
 )
 
 __all__ = [
     "OBJVAL_COL",
+    "SUPPORTED_PLOT_FORMATS",
     "apply_theme",
     "basic_theme",
     "check_exp_dataset",
@@ -142,4 +145,5 @@ __all__ = [
     "skewness",
     "summarise_data",
     "tc_theme",
+    "validate_plot_format",
 ]

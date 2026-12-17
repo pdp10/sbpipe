@@ -16,6 +16,7 @@
 """Report generation utilities for SBpipe workflows."""
 
 from sbpipe.report.markdown_reports import (
+    csv_to_markdown_table,
     get_markdown_header,
     markdown_report,
     markdown_report_pe,
@@ -25,6 +26,7 @@ from sbpipe.report.markdown_reports import (
 )
 
 __all__ = [
+    "csv_to_markdown_table",
     "get_markdown_header",
     "markdown_report",
     "markdown_report_pe",

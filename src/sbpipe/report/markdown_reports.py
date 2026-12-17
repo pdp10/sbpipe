@@ -15,10 +15,15 @@
 
 """Markdown report generation utilities for SBpipe workflows."""
 
+import csv
 import logging
 import re
+from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
+from typing import TextIO
+
+import pandas as pd
 
 from sbpipe.utils.re_utils import nat_sort_key
 
@@ -37,8 +42,58 @@ def _format_plot_entry(plots_folder: str, filename: str, label: str | None = Non
     ext = Path(filename).suffix.lower()
     display = label if label is not None else Path(filename).stem.replace("_", " ")
     if ext in _INLINE_IMAGE_EXTENSIONS:
-        return f"![{display}]({rel_path})\n"
+        return f"![{display}]({rel_path})\n\n"
     return f"- [{display}]({rel_path})\n"
+
+
+def csv_to_markdown_table(csv_path: str | Path, max_rows: int = 25) -> str:
+    """Render a CSV/TSV file as a GitHub-Flavored Markdown table."""
+    path = Path(csv_path)
+    if not path.is_file() or path.stat().st_size == 0:
+        return ""
+    try:
+        df = pd.read_csv(path, sep=None, engine="python")
+    except pd.errors.EmptyDataError, pd.errors.ParserError, csv.Error, OSError:
+        return ""
+    if df.empty:
+        return ""
+
+    truncated = len(df) > max_rows
+    view = df.head(max_rows)
+    headers = [str(col) for col in view.columns]
+    lines = [
+        "| " + " | ".join(headers) + " |",
+        "| " + " | ".join("---" for _ in headers) + " |",
+    ]
+    for _, row in view.iterrows():
+        cells = []
+        for val in row:
+            if isinstance(val, float):
+                cells.append("NaN" if pd.isna(val) else f"{val:.6g}")
+            else:
+                cells.append(str(val))
+        lines.append("| " + " | ".join(cells) + " |")
+
+    table = "\n".join(lines) + "\n"
+    if truncated:
+        table += f"\n*Showing first {max_rows} of {len(df)} rows (`{path.name}`).*\n"
+    return table
+
+
+def _write_stats_sections(file_out: TextIO, stats_files: Sequence[str | Path] | None) -> None:
+    if not stats_files:
+        return
+    written_header = False
+    for stats_item in stats_files:
+        path = Path(stats_item)
+        table = csv_to_markdown_table(path)
+        if not table:
+            continue
+        if not written_header:
+            file_out.write("## Summary Statistics\n\n")
+            written_header = True
+        section_title = path.stem.replace("_", " ")
+        file_out.write(f"### {section_title}\n\n{table}\n")
 
 
 def get_markdown_header(
@@ -136,6 +191,7 @@ def markdown_report_sim(
     plots_folder: str,
     model_noext: str,
     filename_prefix: str,
+    stats_files: Sequence[str | Path] | None = None,
 ) -> Path:
     """Generate a Markdown report for a time-course simulation workflow."""
     out_dir = Path(outputdir)
@@ -155,6 +211,7 @@ def markdown_report_sim(
                 f"Time-course simulation report for *{model_name}*.",
             )
         )
+        _write_stats_sections(file_out, stats_files)
         file_out.write("## Plots\n\n")
         for infile in files:
             if model_noext in infile and (multiple_sims or "mean_sd_ci95" in infile):
@@ -168,6 +225,7 @@ def markdown_report_pe(
     plots_folder: str,
     model_noext: str,
     filename_prefix: str,
+    stats_files: Sequence[str | Path] | None = None,
 ) -> Path:
     """Generate a Markdown report for a parameter estimation workflow."""
     out_dir = Path(outputdir)
@@ -186,6 +244,7 @@ def markdown_report_pe(
                 f"Parameter estimation report for *{model_name}*.",
             )
         )
+        _write_stats_sections(file_out, stats_files)
         file_out.write("## Plots\n\n")
         for infile in files:
             logger.debug(infile)

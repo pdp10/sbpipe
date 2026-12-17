@@ -22,7 +22,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from sbpipe.analysis.themes import apply_theme, color_ramp_palette, tc_theme
+from sbpipe.analysis.themes import apply_theme, color_ramp_palette, tc_theme, validate_plot_format
 
 
 def _read_table(path: str | Path) -> pd.DataFrame:
@@ -52,8 +52,10 @@ def plot_single_param_scan_data(
     levels_number: int = 10,
     xaxis_label: str = "",
     yaxis_label: str = "",
+    plot_format: str = "png",
 ) -> None:
     """Plot single-parameter scan time courses colored by scan level."""
+    ext = validate_plot_format(plot_format)
     in_dir = Path(inputdir)
     out_dir = Path(outputdir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -97,7 +99,7 @@ def plot_single_param_scan_data(
         apply_theme(ax, theme)
         ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=4, frameon=False)
         fig.tight_layout()
-        fig.savefig(out_dir / f"{model}__rep_{run}__eval_{column}.pdf", dpi=300, bbox_inches="tight")
+        fig.savefig(out_dir / f"{model}__rep_{run}__eval_{column}.{ext}", dpi=300, bbox_inches="tight")
         plt.close(fig)
 
 
@@ -108,8 +110,10 @@ def plot_single_param_scan_data_homogen(
     run: int | str,
     xaxis_label: str = "",
     yaxis_label: str = "",
+    plot_format: str = "png",
 ) -> None:
     """Plot single-parameter scan time courses using homogeneous blue lines."""
+    ext = validate_plot_format(plot_format)
     in_dir = Path(inputdir)
     out_dir = Path(outputdir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -135,7 +139,7 @@ def plot_single_param_scan_data_homogen(
         ax.set_title(column)
         apply_theme(ax, theme)
         fig.tight_layout()
-        fig.savefig(out_dir / f"{model}__rep_{run}__eval_{column}.pdf", dpi=300)
+        fig.savefig(out_dir / f"{model}__rep_{run}__eval_{column}.{ext}", dpi=300)
         plt.close(fig)
 
 
@@ -152,6 +156,7 @@ def sbpiper_ps1(
     homogeneous_lines: bool = False,
     xaxis_label: str = "",
     yaxis_label: str = "",
+    plot_format: str = "png",
 ) -> None:
     """Run single-parameter scan plotting (homogeneous or level-colored)."""
     if homogeneous_lines:
@@ -162,6 +167,7 @@ def sbpiper_ps1(
             run,
             xaxis_label,
             yaxis_label,
+            plot_format=plot_format,
         )
     else:
         plot_single_param_scan_data(
@@ -176,4 +182,5 @@ def sbpiper_ps1(
             levels_number,
             xaxis_label,
             yaxis_label,
+            plot_format=plot_format,
         )

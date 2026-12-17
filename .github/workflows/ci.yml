@@ -60,6 +60,25 @@ jobs:
           name: coverage-xml
           path: coverage.xml
 
+  docs:
+    name: Build Docs (MkDocs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install docs dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[docs]"
+
+      - name: Build documentation site (strict)
+        run: mkdocs build --strict
+
   build:
     name: Build Package
     runs-on: ubuntu-latest
@@ -84,11 +103,21 @@ jobs:
           name: dist
           path: dist/
 
-  nextflow-validate:
-    name: Validate Nextflow Workflows
+  nextflow-e2e:
+    name: Validate & Run Nextflow Workflows
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install SBpipe
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
 
       - name: Install Nextflow
         uses: nf-core/setup-nextflow@v2
@@ -100,3 +129,18 @@ jobs:
             echo "Checking $wf"
             nextflow inspect "$wf" -c workflows/nextflow.config > /dev/null || nextflow lint "$wf"
           done
+
+      - name: Run end-to-end Nextflow simulation (Python model)
+        run: |
+          WORKDIR="$(mktemp -d)"
+          cp -r tests/data/python/* "$WORKDIR/"
+          (
+            cd "$WORKDIR"
+            nextflow run "$GITHUB_WORKSPACE/workflows/sbpipe_sim.nf" \
+              -c "$GITHUB_WORKSPACE/workflows/nextflow.config" \
+              -params-file insulin_receptor.yaml
+          )
+          test -s "$WORKDIR/Results/insulin_receptor/report_sim_insulin_receptor.md"
+          test -s "$WORKDIR/Results/insulin_receptor/sim_stats/sim_stats_insulin_receptor_IR_beta_pY1146.csv"
+          ls "$WORKDIR/Results/insulin_receptor/sim_plots/"*.png
+          grep -q "Summary Statistics" "$WORKDIR/Results/insulin_receptor/report_sim_insulin_receptor.md"

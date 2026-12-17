@@ -44,13 +44,19 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "types-PyYAML>=6.0",
+    "jsonschema>=4.19",
     "build>=1.2",
     "twine>=5.0",
+]
+docs = [
+    "mkdocs>=1.6",
+    "mkdocs-material>=9.5",
+    "mkdocstrings[python]>=0.27",
 ]
 
 [project.urls]
 Homepage = "https://github.com/pdp10/sbpipe"
-Documentation = "https://sbpipe.readthedocs.io"
+Documentation = "https://pdp10.github.io/sbpipe/"
 Repository = "https://github.com/pdp10/sbpipe"
 Issues = "https://github.com/pdp10/sbpipe/issues"
 Changelog = "https://github.com/pdp10/sbpipe/blob/master/CHANGELOG.md"

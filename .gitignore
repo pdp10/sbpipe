@@ -12,6 +12,7 @@ __pycache__/
 coverage.xml
 dist/
 build/
+site/
 work/
 .nextflow/
 .nextflow.log*
@@ -21,6 +22,3 @@ tests/data/*/.nextflow/
 tests/data/*/.nextflow.log*
 tests/data/*/log/
 logs/*.log*
-docs/source/*_manual.rst
-docs/source/source_code/*.rst
-docs/build/

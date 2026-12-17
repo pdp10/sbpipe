@@ -16,10 +16,9 @@
 
 import logging
 import re
-import sys
 from pathlib import Path
 
-from sbpipe.simul.copasi.model_checking import copasi_model_checking
+from sbpipe.simul.copasi.model_checking import copasi_model_checking, has_copasi_bindings
 from sbpipe.simul.simul import Simul
 from sbpipe.utils.dependencies import which
 
@@ -46,10 +45,13 @@ class Copasi(Simul):
         task_name: str = "",
     ) -> bool:
         """Check whether the COPASI model can be loaded and executed correctly."""
-        if "COPASI" in sys.modules:
+        if has_copasi_bindings():
             logger.info("COPASI model checking ...")
             return copasi_model_checking(model_filename, fileout, task_name)
-        logger.warning("Python bindings for COPASI not found. Skipping COPASI model checking.")
+        logger.warning(
+            "Python bindings for COPASI (python-copasi / copasi-basico) not found. "
+            "Skipping COPASI model checking."
+        )
         return True
 
     def _get_params_list(self, filein: str | Path) -> list[str]:

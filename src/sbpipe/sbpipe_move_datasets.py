@@ -65,9 +65,8 @@ def move_dataset(
     name="sbpipe_move_datasets",
     context_settings={"help_option_names": ["-h", "--help"]},
     epilog=(
-        "Report bugs to sbpipe@googlegroups.com\n"
-        "SBpipe home page: <https://github.com/pdp10/sbpipe>\n"
-        "For complete documentation, see http://sbpipe.readthedocs.io ."
+        "Report bugs to https://github.com/pdp10/sbpipe/issues\n"
+        "SBpipe home page: <https://github.com/pdp10/sbpipe>"
     ),
 )
 @click.option(

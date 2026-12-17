@@ -118,6 +118,13 @@ def test_cli_click_successful_paths(tmp_path: Path) -> None:
     res_help = runner.invoke(main, ["-h"])
     assert res_help.exit_code == 0
     assert "Nextflow" in res_help.output
+    for subcmd in ("create-project", "move-datasets", "cleanup", "step", "logo", "license"):
+        assert subcmd in res_help.output
+
+    # Invoking without a subcommand displays help and exits 0
+    res_bare = runner.invoke(main, ["--nocolor", "-q"])
+    assert res_bare.exit_code == 0
+    assert "Usage:" in res_bare.output
 
     res_ver = runner.invoke(main, ["--version"])
     assert res_ver.exit_code == 0
@@ -127,22 +134,41 @@ def test_cli_click_successful_paths(tmp_path: Path) -> None:
     assert res_ver_short.exit_code == 0
     assert "5.0.0" in res_ver_short.output
 
-    res_logo = runner.invoke(main, ["--logo", "--nocolor", "-q"])
+    res_logo = runner.invoke(main, ["--nocolor", "-q", "logo"])
     assert res_logo.exit_code == 0
     assert "____" in res_logo.output
 
-    res_lic = runner.invoke(main, ["--license", "--nocolor", "-q"])
+    res_lic = runner.invoke(main, ["--nocolor", "-q", "license"])
     assert res_lic.exit_code == 0
     assert "LGPLv3+" in res_lic.output
 
     proj = tmp_path / "cli_project"
-    res_proj = runner.invoke(main, ["-q", "--nocolor", "-c", str(proj)])
+    res_proj = runner.invoke(main, ["-q", "--nocolor", "create-project", str(proj)])
     assert res_proj.exit_code == 0
     assert (proj / "Models").is_dir()
     assert (proj / "Results").is_dir()
 
-    res_lvl = runner.invoke(main, ["--log-level", "debug", "--nocolor", "--license"])
+    res_lvl = runner.invoke(main, ["--log-level", "debug", "--nocolor", "license"])
     assert res_lvl.exit_code == 0
+
+    # Lazy-loaded subcommands: cleanup, move-datasets, step
+    res_cleanup = runner.invoke(main, ["-q", "--nocolor", "cleanup", "--root-dir", str(tmp_path)])
+    assert res_cleanup.exit_code == 0
+
+    in_ds = tmp_path / "ds_in"
+    out_ds = tmp_path / "ds_out"
+    in_ds.mkdir()
+    (in_ds / "m_1.csv").write_text("m_1\n", encoding="utf-8")
+    res_move = runner.invoke(
+        main,
+        ["-q", "--nocolor", "move-datasets", "-n", "m", "-i", str(in_ds), "-o", str(out_ds)],
+    )
+    assert res_move.exit_code == 0
+    assert (out_ds / "m_0.csv").is_file()
+
+    res_step_help = runner.invoke(main, ["-q", "--nocolor", "step", "--help"])
+    assert res_step_help.exit_code == 0
+    assert "report-markdown" in res_step_help.output
 
 
 def test_cli_click_unsuccessful_paths(tmp_path: Path) -> None:
@@ -152,14 +178,18 @@ def test_cli_click_unsuccessful_paths(tmp_path: Path) -> None:
     res_bad_lvl = runner.invoke(main, ["--log-level", "TRACE"])
     assert res_bad_lvl.exit_code == 2
 
-    # Missing argument to -c
-    res_missing_arg = runner.invoke(main, ["-c"])
+    # Unknown subcommand
+    res_unknown = runner.invoke(main, ["nonexistent-cmd"])
+    assert res_unknown.exit_code == 2
+
+    # Missing required NAME argument to create-project
+    res_missing_arg = runner.invoke(main, ["create-project"])
     assert res_missing_arg.exit_code == 2
 
     # Project creation blocked by existing file returns exit code 1
     blocker = tmp_path / "blocked"
     blocker.write_text("x", encoding="utf-8")
-    res_blocked = runner.invoke(main, ["-q", "--nocolor", "-c", str(blocker)])
+    res_blocked = runner.invoke(main, ["-q", "--nocolor", "create-project", str(blocker)])
     assert res_blocked.exit_code == 1
 
 

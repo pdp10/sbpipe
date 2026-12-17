@@ -6,10 +6,17 @@ nextflow.enable.dsl = 2
  * Usage: nextflow run workflows/sbpipe_pe.nf -params-file workflows/params_pe.yaml
  */
 
+include {
+    SBPIPE_MODEL_CHECKING
+    SBPIPE_PREPROC
+    SBPIPE_GEN_DATA_WITH_DATASETS
+} from './modules/common'
+
 def isCopasi     = params.simulator == 'Copasi'
 def copasiFlag   = isCopasi ? '--copasi' : '--no-copasi'
 def logFlag      = params.logspace ? '--logspace' : '--no-logspace'
 def sciFlag      = params.scientific_notation ? '--scientific-notation' : '--no-scientific-notation'
+def plotFormat   = (params.plot_format ?: 'png').toString().toLowerCase()
 def modelFile    = file("${params.models_dir}/${params.model}")
 def modelName    = modelFile.baseName
 def modelExt     = ".${modelFile.extension}"
@@ -36,61 +43,6 @@ if (params.plot_2d_66cl_corr) { ple2dThresholds << 'CL66' }
 if (params.plot_2d_95cl_corr) { ple2dThresholds << 'CL95' }
 if (params.plot_2d_99cl_corr) { ple2dThresholds << 'CL99' }
 if (params.plot_2d_all_corr)  { ple2dThresholds << 'All'  }
-
-process SBPIPE_MODEL_CHECKING {
-    publishDir "${workOutdir}/pe_checking", mode: 'copy'
-
-    input:
-    path model
-
-    output:
-    path "${modelName}_check.txt"
-
-    script:
-    """
-    sbpipe-step model-check \
-        --infile "${model}" \
-        --outfile "${modelName}_check.txt" \
-        --task-name "Parameter Estimation" \
-        ${copasiFlag}
-    """
-}
-
-process SBPIPE_PREPROC {
-    publishDir "${workOutdir}/pe_preproc", mode: 'copy'
-
-    input:
-    tuple val(rep), path(model), path(check_file)
-
-    output:
-    tuple val(rep), path("${modelName}_${rep}${modelExt}")
-
-    script:
-    """
-    sbpipe-step preproc \
-        --infile "${model}" \
-        --outfile "${modelName}_${rep}${modelExt}" \
-        ${copasiFlag}
-    """
-}
-
-process SBPIPE_GEN_DATA {
-    publishDir "${workOutdir}/pe_preproc", mode: 'copy'
-
-    input:
-    tuple val(rep), path(rep_model)
-    path exp_datasets
-
-    output:
-    tuple val(rep), path("${modelName}_${rep}.csv")
-
-    script:
-    """
-    sbpipe-step generate-data \
-        --infile "${rep_model}" \
-        ${copasiFlag}
-    """
-}
 
 process SBPIPE_PE_POSTPROC {
     publishDir "${workOutdir}/pe_postproc", mode: 'copy'
@@ -193,7 +145,7 @@ process SBPIPE_PE_SAMPLED_PLE {
     tuple val(variable), path(all_fits), path(summary)
 
     output:
-    path "${modelName}_approx_ple_${variable}.pdf", emit: plot
+    path "${modelName}_approx_ple_${variable}.${plotFormat}", emit: plot
     path "${modelName}_approx_ple_${variable}.csv", emit: stats
 
     script:
@@ -205,7 +157,8 @@ process SBPIPE_PE_SAMPLED_PLE {
         --plots-dir . \
         --summary-file "${summary}" \
         ${logFlag} \
-        ${sciFlag}
+        ${sciFlag} \
+        --plot-format "${plotFormat}"
     """
 }
 
@@ -233,7 +186,7 @@ process SBPIPE_PE_DENSITY_BEST {
     tuple val(variable), path(best_fits)
 
     output:
-    path "${modelName}_best_fits_${variable}.pdf", emit: plot
+    path "${modelName}_best_fits_${variable}.${plotFormat}", emit: plot
     path "${modelName}_best_fits_${variable}.csv", emit: stats
 
     script:
@@ -246,7 +199,8 @@ process SBPIPE_PE_DENSITY_BEST {
         --thres BestFits \
         --best-fits-percent ${params.best_fits_percent} \
         ${logFlag} \
-        ${sciFlag}
+        ${sciFlag} \
+        --plot-format "${plotFormat}"
     """
 }
 
@@ -274,7 +228,7 @@ process SBPIPE_PE_DENSITY_CL {
     tuple val(thres), val(variable), path(all_fits), path(summary)
 
     output:
-    path "*.pdf", optional: true
+    path "*.${plotFormat}", optional: true
 
     script:
     """
@@ -287,7 +241,8 @@ process SBPIPE_PE_DENSITY_CL {
         --best-fits-percent ${params.best_fits_percent} \
         --summary-file "${summary}" \
         ${logFlag} \
-        ${sciFlag}
+        ${sciFlag} \
+        --plot-format "${plotFormat}"
     """
 }
 
@@ -298,7 +253,7 @@ process SBPIPE_PE_PCA {
     path best_fits
 
     output:
-    path "*.pdf", optional: true
+    path "*.${plotFormat}", optional: true
     path "*_PCA_*.csv", optional: true
 
     script:
@@ -307,7 +262,8 @@ process SBPIPE_PE_PCA {
         --model "${modelName}" \
         --filename "${best_fits}" \
         --plots-dir . \
-        --best-fits-percent ${params.best_fits_percent}
+        --best-fits-percent ${params.best_fits_percent} \
+        --plot-format "${plotFormat}"
     """
 }
 
@@ -318,7 +274,7 @@ process SBPIPE_PE_2D_PLE_BEST {
     tuple val(var1), val(var2), path(best_fits)
 
     output:
-    path "${modelName}_ple_2d_best_fits_${var1}_${var2}.pdf"
+    path "${modelName}_ple_2d_best_fits_${var1}_${var2}.${plotFormat}"
 
     script:
     """
@@ -331,7 +287,8 @@ process SBPIPE_PE_2D_PLE_BEST {
         --thres BestFits \
         --best-fits-percent ${params.best_fits_percent} \
         ${logFlag} \
-        ${sciFlag}
+        ${sciFlag} \
+        --plot-format "${plotFormat}"
     """
 }
 
@@ -342,7 +299,7 @@ process SBPIPE_PE_2D_PLE_CL {
     tuple val(thres), val(var1), val(var2), path(all_fits), path(summary)
 
     output:
-    path "*.pdf", optional: true
+    path "*.${plotFormat}", optional: true
 
     script:
     """
@@ -356,7 +313,8 @@ process SBPIPE_PE_2D_PLE_CL {
         --best-fits-percent ${params.best_fits_percent} \
         --summary-file "${summary}" \
         ${logFlag} \
-        ${sciFlag}
+        ${sciFlag} \
+        --plot-format "${plotFormat}"
     """
 }
 
@@ -367,14 +325,15 @@ process SBPIPE_PE_OBJVAL_VS_ITERS {
     path all_fits
 
     output:
-    path "${modelName}_objval_vs_iter.pdf"
+    path "${modelName}_objval_vs_iter.${plotFormat}"
 
     script:
     """
     sbpipe-step pe-objval \
         --model "${modelName}" \
         --filename "${all_fits}" \
-        --plots-dir .
+        --plots-dir . \
+        --plot-format "${plotFormat}"
     """
 }
 
@@ -397,7 +356,10 @@ process SBPIPE_PE_MARKDOWN_REPORT {
         --outputdir . \
         --plots-folder pe_plots \
         --model "${modelName}" \
-        --prefix "report_pe_"
+        --prefix "report_pe_" \
+        --stats-file "${summary}" \
+        --stats-file "${ple_details}" \
+        --stats-file "${best_details}"
     """
 }
 
@@ -409,9 +371,9 @@ workflow {
     ch_dens_cl = Channel.fromList(densityThresholds)
     ch_2d_cl   = Channel.fromList(ple2dThresholds)
 
-    ch_check    = SBPIPE_MODEL_CHECKING(ch_model)
-    ch_preproc  = SBPIPE_PREPROC(ch_repeats.combine(ch_model).combine(ch_check))
-    ch_raw      = SBPIPE_GEN_DATA(ch_preproc, expFiles)
+    ch_check    = SBPIPE_MODEL_CHECKING(ch_model, modelName, 'Parameter Estimation', copasiFlag, 'pe_checking')
+    ch_preproc  = SBPIPE_PREPROC(ch_repeats.combine(ch_model).combine(ch_check), modelName, modelExt, copasiFlag, 'pe_preproc')
+    ch_raw      = SBPIPE_GEN_DATA_WITH_DATASETS(ch_preproc, expFiles, modelName, copasiFlag, 'pe_preproc')
     ch_postproc = SBPIPE_PE_POSTPROC(ch_raw).collect()
 
     collected   = SBPIPE_PE_COLLECT(ch_postproc)

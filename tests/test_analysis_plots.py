@@ -37,6 +37,12 @@ def test_themes_and_palettes() -> None:
     themes.apply_theme(ax, themes.tc_theme())
     plt.close(fig)
 
+    assert themes.validate_plot_format("png") == "png"
+    assert themes.validate_plot_format("SVG") == "svg"
+    assert themes.validate_plot_format(" pdf ") == "pdf"
+    with pytest.raises(ValueError, match="Unsupported plot_format"):
+        themes.validate_plot_format("bmp")
+
 
 def test_normalise_vec_success_and_edge_cases() -> None:
     res = plots.normalise_vec([0.0, 5.0, 10.0])

@@ -108,3 +108,57 @@ def test_markdown_reports_empty_missing_and_latex_removed(tmp_path: Path) -> Non
 
     with pytest.raises(ModuleNotFoundError):
         importlib.import_module("sbpipe.report.latex_reports")
+
+
+def test_csv_to_markdown_table_and_embedded_stats(tmp_path: Path) -> None:
+    # Missing and empty files return empty string
+    assert markdown_reports.csv_to_markdown_table(tmp_path / "missing.csv") == ""
+    empty_csv = tmp_path / "empty.csv"
+    empty_csv.write_text("", encoding="utf-8")
+    assert markdown_reports.csv_to_markdown_table(empty_csv) == ""
+
+    # Valid tab-separated stats table with NaN and truncation
+    stats_csv = tmp_path / "sim_stats_m_X.csv"
+    rows = ["Time\tMean\tStdDev"] + [f"{i}\t{i * 1.23456}\t{'NA' if i == 0 else 0.1}" for i in range(6)]
+    stats_csv.write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+    table_full = markdown_reports.csv_to_markdown_table(stats_csv, max_rows=10)
+    assert "| Time | Mean | StdDev |" in table_full
+    assert "| --- | --- | --- |" in table_full
+    assert "1.23456" in table_full
+    assert "NaN" in table_full
+    assert "Showing first" not in table_full
+
+    table_trunc = markdown_reports.csv_to_markdown_table(stats_csv, max_rows=3)
+    assert "Showing first 3 of 6 rows" in table_trunc
+
+    # Embed stats into sim and pe Markdown reports
+    plots = tmp_path / "sim_plots"
+    plots.mkdir()
+    (plots / "my_model_X_mean_sd_ci95.png").write_bytes(b"\x89PNG")
+    sim_md_path = markdown_reports.markdown_report_sim(
+        tmp_path,
+        "sim_plots",
+        "my_model",
+        "report_sim_",
+        stats_files=[stats_csv, tmp_path / "missing.csv"],
+    )
+    sim_md = sim_md_path.read_text(encoding="utf-8")
+    assert "## Summary Statistics" in sim_md
+    assert "### sim stats m X" in sim_md
+    assert "| Time | Mean | StdDev |" in sim_md
+    assert "![my model X mean sd ci95](sim_plots/my_model_X_mean_sd_ci95.png)" in sim_md
+
+    pe_summary = tmp_path / "param_estim_summary.csv"
+    pe_summary.write_text("MinObjVal\tAIC\n1.25\t12.5\n", encoding="utf-8")
+    pe_md_path = markdown_reports.markdown_report_pe(
+        tmp_path,
+        "sim_plots",
+        "my_model",
+        "report_pe_",
+        stats_files=[pe_summary],
+    )
+    pe_md = pe_md_path.read_text(encoding="utf-8")
+    assert "## Summary Statistics" in pe_md
+    assert "### param estim summary" in pe_md
+    assert "| MinObjVal | AIC |" in pe_md

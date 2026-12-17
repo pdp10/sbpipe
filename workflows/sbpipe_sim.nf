@@ -6,67 +6,20 @@ nextflow.enable.dsl = 2
  * Usage: nextflow run workflows/sbpipe_sim.nf -params-file workflows/params_sim.yaml
  */
 
+include {
+    SBPIPE_MODEL_CHECKING
+    SBPIPE_PREPROC
+    SBPIPE_GEN_DATA
+} from './modules/common'
+
 def isCopasi   = params.simulator == 'Copasi'
 def copasiFlag = isCopasi ? '--copasi' : '--no-copasi'
+def plotFormat = (params.plot_format ?: 'png').toString().toLowerCase()
 def modelFile  = file("${params.models_dir}/${params.model}")
 def modelName  = modelFile.baseName
 def modelExt   = ".${modelFile.extension}"
 def workOutdir = "${params.outdir}/${modelName}"
 def expDsPath  = params.exp_dataset ? file("${params.models_dir}/${params.exp_dataset}").toAbsolutePath().toString() : ''
-
-process SBPIPE_MODEL_CHECKING {
-    publishDir "${workOutdir}/sim_checking", mode: 'copy'
-
-    input:
-    path model
-
-    output:
-    path "${modelName}_check.txt"
-
-    script:
-    """
-    sbpipe-step model-check \
-        --infile "${model}" \
-        --outfile "${modelName}_check.txt" \
-        --task-name "Time-Course" \
-        ${copasiFlag}
-    """
-}
-
-process SBPIPE_PREPROC {
-    publishDir "${workOutdir}/sim_preproc", mode: 'copy'
-
-    input:
-    tuple val(rep), path(model), path(check_file)
-
-    output:
-    tuple val(rep), path("${modelName}_${rep}${modelExt}")
-
-    script:
-    """
-    sbpipe-step preproc \
-        --infile "${model}" \
-        --outfile "${modelName}_${rep}${modelExt}" \
-        ${copasiFlag}
-    """
-}
-
-process SBPIPE_GEN_DATA {
-    publishDir "${workOutdir}/sim_preproc", mode: 'copy'
-
-    input:
-    tuple val(rep), path(rep_model)
-
-    output:
-    tuple val(rep), path("${modelName}_${rep}.csv")
-
-    script:
-    """
-    sbpipe-step generate-data \
-        --infile "${rep_model}" \
-        ${copasiFlag}
-    """
-}
 
 process SBPIPE_SIM_POSTPROC {
     publishDir "${workOutdir}/sim_postproc", mode: 'copy'
@@ -92,7 +45,8 @@ process SBPIPE_SIM_SUMMARISE_DATA {
     publishDir "${workOutdir}/sim_postproc_by_var", mode: 'copy'
 
     input:
-    tuple val(variable), path(postproc_csvs, stageAs: 'postproc_in/*')
+    val variable
+    path postproc_csvs, stageAs: 'postproc_in/*'
 
     output:
     tuple val(variable), path("${modelName}_${variable}.csv")
@@ -132,7 +86,7 @@ process SBPIPE_SIM_PLOT_SEP {
     tuple val(variable), path(var_csv, stageAs: 'var_in/*')
 
     output:
-    path "*.pdf"
+    path "*.${plotFormat}"
 
     script:
     def plotExpFlag = params.plot_exp_dataset ? '--plot-exp-dataset' : '--no-plot-exp-dataset'
@@ -146,7 +100,8 @@ process SBPIPE_SIM_PLOT_SEP {
         --exp-dataset-alpha ${params.exp_dataset_alpha} \
         --xaxis-label "${params.xaxis_label}" \
         --yaxis-label "${params.yaxis_label}" \
-        --variable "${variable}"
+        --variable "${variable}" \
+        --plot-format "${plotFormat}"
     """
 }
 
@@ -157,7 +112,7 @@ process SBPIPE_SIM_PLOT_COMB {
     tuple val(variable), path(var_csv, stageAs: 'var_in/*')
 
     output:
-    path "*.pdf"
+    path "*.${plotFormat}"
 
     script:
     def plotExpFlag = params.plot_exp_dataset ? '--plot-exp-dataset' : '--no-plot-exp-dataset'
@@ -171,7 +126,8 @@ process SBPIPE_SIM_PLOT_COMB {
         --exp-dataset-alpha ${params.exp_dataset_alpha} \
         --xaxis-label "${params.xaxis_label}" \
         --yaxis-label "${params.yaxis_label}" \
-        --variable "${variable}"
+        --variable "${variable}" \
+        --plot-format "${plotFormat}"
     """
 }
 
@@ -179,7 +135,7 @@ process SBPIPE_SIM_MARKDOWN_REPORT {
     publishDir "${workOutdir}", mode: 'copy'
 
     input:
-    path stats_files
+    path stats_files, stageAs: 'sim_stats/*'
     path plot_files, stageAs: 'sim_plots/*'
 
     output:
@@ -187,12 +143,17 @@ process SBPIPE_SIM_MARKDOWN_REPORT {
 
     script:
     """
+    STATS_ARGS=()
+    for f in sim_stats/*.csv; do
+        [ -e "\$f" ] && STATS_ARGS+=(--stats-file "\$f")
+    done
     sbpipe-step report-markdown \
         --kind sim \
         --outputdir . \
         --plots-folder sim_plots \
         --model "${modelName}" \
-        --prefix "report_sim_"
+        --prefix "report_sim_" \
+        "\${STATS_ARGS[@]}"
     """
 }
 
@@ -201,12 +162,12 @@ workflow {
     ch_repeats = Channel.of(1..(params.runs as int))
     ch_vars    = Channel.fromList(params.report_variables as List)
 
-    ch_check    = SBPIPE_MODEL_CHECKING(ch_model)
-    ch_preproc  = SBPIPE_PREPROC(ch_repeats.combine(ch_model).combine(ch_check))
-    ch_raw      = SBPIPE_GEN_DATA(ch_preproc)
+    ch_check    = SBPIPE_MODEL_CHECKING(ch_model, modelName, 'Time-Course', copasiFlag, 'sim_checking')
+    ch_preproc  = SBPIPE_PREPROC(ch_repeats.combine(ch_model).combine(ch_check), modelName, modelExt, copasiFlag, 'sim_preproc')
+    ch_raw      = SBPIPE_GEN_DATA(ch_preproc, modelName, copasiFlag, 'sim_preproc')
     ch_postproc = SBPIPE_SIM_POSTPROC(ch_raw).collect()
 
-    ch_var_csv  = SBPIPE_SIM_SUMMARISE_DATA(ch_vars.map { v -> tuple(v, null) }.combine(ch_postproc.toList()).map { v, _n, files -> tuple(v, files) })
+    ch_var_csv  = SBPIPE_SIM_SUMMARISE_DATA(ch_vars, ch_postproc)
     ch_stats    = SBPIPE_SIM_GEN_STATS_TABLE(ch_var_csv).collect()
     ch_sep      = SBPIPE_SIM_PLOT_SEP(ch_var_csv)
     ch_comb     = SBPIPE_SIM_PLOT_COMB(ch_var_csv)

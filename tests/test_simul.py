@@ -152,7 +152,7 @@ def _make_fake_copasi(
     task_found: bool = True,
     task_init_ok: bool = True,
     report_target: str = "model.csv",
-    use_croot_fallback: bool = False,
+    legacy_root_only: bool = False,
 ) -> SimpleNamespace:
     report = MagicMock()
     report.getTarget.return_value = report_target
@@ -191,13 +191,14 @@ def _make_fake_copasi(
     ns = SimpleNamespace(
         CCopasiMessage=msg_cls,
         CCopasiTask=SimpleNamespace(OUTPUT_UI=1),
-        CRootContainer=root,
         _data_model=data_model,
         _task=task,
         _report=report,
     )
-    if not use_croot_fallback:
+    if legacy_root_only:
         ns.CCopasiRootContainer = root
+    else:
+        ns.CRootContainer = root
     return ns
 
 
@@ -206,15 +207,16 @@ def test_copasi_model_checking_success_and_report_normalization(tmp_path: Path) 
     model_file.write_text("<COPASI/>", encoding="utf-8")
     out_file = tmp_path / "check.txt"
 
-    # Success with mismatched report name/ext -> normalized and saved; fake report deleted
+    # Modern python-copasi CRootContainer path + mismatched report normalization
     fake_report = tmp_path / "wrong.out"
     fake_report.write_text("junk", encoding="utf-8")
-    fake_copasi = _make_fake_copasi(msg_size=2, report_target="wrong.out", use_croot_fallback=True)
+    fake_copasi = _make_fake_copasi(msg_size=2, report_target="wrong.out", legacy_root_only=False)
 
     with patch.object(mc_mod, "COPASI", fake_copasi):
+        assert mc_mod.has_copasi_bindings() is True
         assert mc_mod.severity2string(3) == "WARNING"
         assert mc_mod.severity2string(999) == 0
-        assert mc_mod.copasi_model_checking(model_file, out_file, "Time-Course") is True
+        assert Copasi().model_checking(model_file, out_file, "Time-Course") is True
 
     fake_copasi._report.setTarget.assert_called_once_with("model.csv")
     fake_copasi._report.setAppend.assert_called_once_with(False)
@@ -224,6 +226,11 @@ def test_copasi_model_checking_success_and_report_normalization(tmp_path: Path) 
         "model loading\tPASS",
         "task selection\tPASS",
     ]
+
+    # Legacy CCopasiRootContainer fallback path
+    legacy_copasi = _make_fake_copasi(legacy_root_only=True)
+    with patch.object(mc_mod, "COPASI", legacy_copasi):
+        assert mc_mod.copasi_model_checking(model_file, out_file, "Time-Course") is True
 
 
 def test_copasi_model_checking_failure_paths(tmp_path: Path) -> None:

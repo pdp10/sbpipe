@@ -19,7 +19,7 @@ from pathlib import Path
 
 import click
 
-from sbpipe.analysis import pe, ps1, ps2, sim
+from sbpipe.analysis import SUPPORTED_PLOT_FORMATS, pe, ps1, ps2, sim
 from sbpipe.report import markdown_reports
 from sbpipe.steps import (
     data_generation,
@@ -115,6 +115,13 @@ def cmd_sim_stats(infile: Path, outfile: Path, variable: str) -> None:
 @click.option("--xaxis-label", default="", type=str)
 @click.option("--yaxis-label", default="", type=str)
 @click.option("--variable", required=True, type=str)
+@click.option(
+    "--plot-format",
+    default="png",
+    show_default=True,
+    type=click.Choice(SUPPORTED_PLOT_FORMATS, case_sensitive=False),
+    help="Output plot file format.",
+)
 def cmd_sim_plot_sep(
     inputdir: Path,
     outputdir: Path,
@@ -125,6 +132,7 @@ def cmd_sim_plot_sep(
     xaxis_label: str,
     yaxis_label: str,
     variable: str,
+    plot_format: str,
 ) -> None:
     """Generate separate trajectory and heatmap plots for a variable."""
     sim.plot_sep_sims(
@@ -137,6 +145,7 @@ def cmd_sim_plot_sep(
         xaxis_label,
         yaxis_label,
         variable,
+        plot_format=plot_format,
     )
 
 
@@ -150,6 +159,13 @@ def cmd_sim_plot_sep(
 @click.option("--xaxis-label", default="", type=str)
 @click.option("--yaxis-label", default="", type=str)
 @click.option("--variable", required=True, type=str)
+@click.option(
+    "--plot-format",
+    default="png",
+    show_default=True,
+    type=click.Choice(SUPPORTED_PLOT_FORMATS, case_sensitive=False),
+    help="Output plot file format.",
+)
 def cmd_sim_plot_comb(
     inputdir: Path,
     outputdir: Path,
@@ -160,6 +176,7 @@ def cmd_sim_plot_comb(
     xaxis_label: str,
     yaxis_label: str,
     variable: str,
+    plot_format: str,
 ) -> None:
     """Generate combined mean/SD/CI95 plots for a variable."""
     sim.plot_comb_sims(
@@ -172,6 +189,7 @@ def cmd_sim_plot_comb(
         xaxis_label,
         yaxis_label,
         variable,
+        plot_format=plot_format,
     )
 
 
@@ -208,6 +226,13 @@ def cmd_ps1_postproc(
 @click.option("--homogeneous-lines/--no-homogeneous-lines", default=False)
 @click.option("--xaxis-label", default="", type=str)
 @click.option("--yaxis-label", default="", type=str)
+@click.option(
+    "--plot-format",
+    default="png",
+    show_default=True,
+    type=click.Choice(SUPPORTED_PLOT_FORMATS, case_sensitive=False),
+    help="Output plot file format.",
+)
 def cmd_ps1_plot(
     model: str,
     inputdir: Path,
@@ -221,6 +246,7 @@ def cmd_ps1_plot(
     homogeneous_lines: bool,
     xaxis_label: str,
     yaxis_label: str,
+    plot_format: str,
 ) -> None:
     """Plot single-parameter scan time courses."""
     ps1.sbpiper_ps1(
@@ -236,6 +262,7 @@ def cmd_ps1_plot(
         homogeneous_lines,
         xaxis_label,
         yaxis_label,
+        plot_format=plot_format,
     )
 
 
@@ -257,6 +284,13 @@ def cmd_ps2_postproc(infile: Path, outfile: Path, sim_length: int, copasi: bool)
 @click.option("--inputdir", required=True, type=click.Path(exists=True, file_okay=False, path_type=Path))
 @click.option("--outputdir", required=True, type=click.Path(path_type=Path))
 @click.option("--repeat", required=True, type=str)
+@click.option(
+    "--plot-format",
+    default="png",
+    show_default=True,
+    type=click.Choice(SUPPORTED_PLOT_FORMATS, case_sensitive=False),
+    help="Output plot file format.",
+)
 def cmd_ps2_plot(
     model: str,
     scanned_par1: str,
@@ -264,9 +298,18 @@ def cmd_ps2_plot(
     inputdir: Path,
     outputdir: Path,
     repeat: str,
+    plot_format: str,
 ) -> None:
     """Plot double-parameter scan results."""
-    ps2.plot_double_param_scan_data(model, scanned_par1, scanned_par2, inputdir, outputdir, repeat)
+    ps2.plot_double_param_scan_data(
+        model,
+        scanned_par1,
+        scanned_par2,
+        inputdir,
+        outputdir,
+        repeat,
+        plot_format=plot_format,
+    )
 
 
 @cli.command("pe-postproc")
@@ -324,6 +367,13 @@ def cmd_pe_preproc(
 @click.option("--summary-file", required=True, type=click.Path(exists=True, path_type=Path))
 @click.option("--logspace/--no-logspace", default=True)
 @click.option("--scientific-notation/--no-scientific-notation", default=True)
+@click.option(
+    "--plot-format",
+    default="png",
+    show_default=True,
+    type=click.Choice(SUPPORTED_PLOT_FORMATS, case_sensitive=False),
+    help="Output plot file format.",
+)
 def cmd_pe_ple(
     model: str,
     filename: Path,
@@ -332,10 +382,18 @@ def cmd_pe_ple(
     summary_file: Path,
     logspace: bool,
     scientific_notation: bool,
+    plot_format: str,
 ) -> None:
     """Run sampled 1D PLE analysis for a single parameter."""
     pe.sampled_ple_analysis(
-        model, filename, parameter, plots_dir, summary_file, logspace, scientific_notation
+        model,
+        filename,
+        parameter,
+        plots_dir,
+        summary_file,
+        logspace,
+        scientific_notation,
+        plot_format=plot_format,
     )
 
 
@@ -361,6 +419,13 @@ def cmd_pe_ple_combine(plots_dir: Path, outfile: Path) -> None:
 @click.option("--summary-file", default="", type=str)
 @click.option("--logspace/--no-logspace", default=True)
 @click.option("--scientific-notation/--no-scientific-notation", default=True)
+@click.option(
+    "--plot-format",
+    default="png",
+    show_default=True,
+    type=click.Choice(SUPPORTED_PLOT_FORMATS, case_sensitive=False),
+    help="Output plot file format.",
+)
 def cmd_pe_density(
     model: str,
     filename: Path,
@@ -371,6 +436,7 @@ def cmd_pe_density(
     summary_file: str,
     logspace: bool,
     scientific_notation: bool,
+    plot_format: str,
 ) -> None:
     """Run parameter density analysis for a threshold level."""
     pe.parameter_density_analysis(
@@ -383,6 +449,7 @@ def cmd_pe_density(
         summary_file,
         logspace,
         scientific_notation,
+        plot_format=plot_format,
     )
 
 
@@ -399,9 +466,22 @@ def cmd_pe_best_fits_combine(plots_dir: Path, outfile: Path) -> None:
 @click.option("--filename", required=True, type=click.Path(exists=True, path_type=Path))
 @click.option("--plots-dir", required=True, type=click.Path(path_type=Path))
 @click.option("--best-fits-percent", default=50.0, type=float)
-def cmd_pe_pca(model: str, filename: Path, plots_dir: Path, best_fits_percent: float) -> None:
+@click.option(
+    "--plot-format",
+    default="png",
+    show_default=True,
+    type=click.Choice(SUPPORTED_PLOT_FORMATS, case_sensitive=False),
+    help="Output plot file format.",
+)
+def cmd_pe_pca(
+    model: str,
+    filename: Path,
+    plots_dir: Path,
+    best_fits_percent: float,
+    plot_format: str,
+) -> None:
     """Run parameter PCA analysis."""
-    pe.parameter_pca_analysis(model, filename, plots_dir, best_fits_percent)
+    pe.parameter_pca_analysis(model, filename, plots_dir, best_fits_percent, plot_format=plot_format)
 
 
 @cli.command("pe-2d-ple")
@@ -419,6 +499,13 @@ def cmd_pe_pca(model: str, filename: Path, plots_dir: Path, best_fits_percent: f
 @click.option("--summary-file", default="", type=str)
 @click.option("--logspace/--no-logspace", default=True)
 @click.option("--scientific-notation/--no-scientific-notation", default=True)
+@click.option(
+    "--plot-format",
+    default="png",
+    show_default=True,
+    type=click.Choice(SUPPORTED_PLOT_FORMATS, case_sensitive=False),
+    help="Output plot file format.",
+)
 def cmd_pe_2d_ple(
     model: str,
     filename: Path,
@@ -430,6 +517,7 @@ def cmd_pe_2d_ple(
     summary_file: str,
     logspace: bool,
     scientific_notation: bool,
+    plot_format: str,
 ) -> None:
     """Run 2D sampled PLE analysis for a parameter pair."""
     pe.sampled_2d_ple_analysis(
@@ -443,6 +531,7 @@ def cmd_pe_2d_ple(
         summary_file,
         logspace,
         scientific_notation,
+        plot_format=plot_format,
     )
 
 
@@ -450,9 +539,16 @@ def cmd_pe_2d_ple(
 @click.option("--model", required=True, type=str)
 @click.option("--filename", required=True, type=click.Path(exists=True, path_type=Path))
 @click.option("--plots-dir", required=True, type=click.Path(path_type=Path))
-def cmd_pe_objval(model: str, filename: Path, plots_dir: Path) -> None:
+@click.option(
+    "--plot-format",
+    default="png",
+    show_default=True,
+    type=click.Choice(SUPPORTED_PLOT_FORMATS, case_sensitive=False),
+    help="Output plot file format.",
+)
+def cmd_pe_objval(model: str, filename: Path, plots_dir: Path, plot_format: str) -> None:
     """Plot objective value vs iterations."""
-    pe.objval_vs_iters_analysis(model, filename, plots_dir)
+    pe.objval_vs_iters_analysis(model, filename, plots_dir, plot_format=plot_format)
 
 
 @cli.command("report-markdown")
@@ -464,6 +560,13 @@ def cmd_pe_objval(model: str, filename: Path, plots_dir: Path) -> None:
 @click.option("--scanned-par", default="", type=str)
 @click.option("--scanned-par1", default="", type=str)
 @click.option("--scanned-par2", default="", type=str)
+@click.option(
+    "--stats-file",
+    "stats_files",
+    multiple=True,
+    type=click.Path(path_type=Path),
+    help="Summary statistics CSV file to embed as a Markdown table (repeatable).",
+)
 def cmd_report_markdown(
     kind: str,
     outputdir: Path,
@@ -473,10 +576,12 @@ def cmd_report_markdown(
     scanned_par: str,
     scanned_par1: str,
     scanned_par2: str,
+    stats_files: tuple[Path, ...],
 ) -> None:
     """Generate a Markdown report for a workflow."""
+    stats_list = list(stats_files) or None
     if kind == "sim":
-        markdown_reports.markdown_report_sim(outputdir, plots_folder, model, prefix)
+        markdown_reports.markdown_report_sim(outputdir, plots_folder, model, prefix, stats_files=stats_list)
     elif kind == "ps1":
         markdown_reports.markdown_report_ps1(outputdir, plots_folder, prefix, model, scanned_par)
     elif kind == "ps2":
@@ -484,7 +589,7 @@ def cmd_report_markdown(
             outputdir, plots_folder, prefix, model, scanned_par1, scanned_par2
         )
     else:
-        markdown_reports.markdown_report_pe(outputdir, plots_folder, model, prefix)
+        markdown_reports.markdown_report_pe(outputdir, plots_folder, model, prefix, stats_files=stats_list)
 
 
 if __name__ == "__main__":

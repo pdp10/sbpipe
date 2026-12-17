@@ -13,12 +13,14 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
+import json
 from pathlib import Path
 
+import jsonschema
 import pytest
 import yaml
 
-from tests.conftest import TEST_DATA_DIR, WORKFLOWS_DIR
+from tests.conftest import REPO_ROOT, TEST_DATA_DIR, WORKFLOWS_DIR
 
 LEGACY_STANDALONE_KEYS = {
     "cluster",
@@ -30,13 +32,33 @@ LEGACY_STANDALONE_KEYS = {
 }
 
 
-def test_nextflow_config_exists() -> None:
+def _load_nextflow_schema() -> dict[str, object]:
+    schema_path = WORKFLOWS_DIR / "nextflow_schema.json"
+    assert schema_path.is_file()
+    return json.loads(schema_path.read_text(encoding="utf-8"))
+
+
+def test_nextflow_config_and_shared_module_exist() -> None:
     cfg = WORKFLOWS_DIR / "nextflow.config"
     assert cfg.is_file()
     content = cfg.read_text(encoding="utf-8")
     assert "manifest" in content
     assert "profiles" in content
+    assert "plot_format" in content
+    for profile in ("standard", "docker", "singularity", "apptainer", "slurm", "sge", "lsf"):
+        assert f"{profile} {{" in content
     assert "5.0.0" in content
+
+    common_nf = WORKFLOWS_DIR / "modules" / "common.nf"
+    assert common_nf.is_file()
+    common_text = common_nf.read_text(encoding="utf-8")
+    for proc in (
+        "SBPIPE_MODEL_CHECKING",
+        "SBPIPE_PREPROC",
+        "SBPIPE_GEN_DATA",
+        "SBPIPE_GEN_DATA_WITH_DATASETS",
+    ):
+        assert f"process {proc}" in common_text
 
 
 @pytest.mark.parametrize(
@@ -48,9 +70,11 @@ def test_nextflow_workflows_dsl2_structure(workflow_file: str) -> None:
     assert path.is_file()
     content = path.read_text(encoding="utf-8")
     assert "nextflow.enable.dsl = 2" in content
+    assert "from './modules/common'" in content
     assert "process " in content
     assert "workflow {" in content
     assert "sbpipe-step " in content
+    assert "--plot-format" in content
     assert "sbpipe.pl" not in content
     assert "library(sbpiper)" not in content
     assert "report-latex" not in content
@@ -58,15 +82,40 @@ def test_nextflow_workflows_dsl2_structure(workflow_file: str) -> None:
     assert "report-markdown" in content
 
 
+def test_nextflow_schema_rejects_invalid_params() -> None:
+    schema = _load_nextflow_schema()
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate(
+            instance={
+                "simulator": "InvalidSim",
+                "model": "m.py",
+                "runs": 1,
+                "report_variables": ["X"],
+            },
+            schema=schema,
+        )
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate(
+            instance={
+                "simulator": "Python",
+                "model": "m.py",
+                "runs": 1,
+                "report_variables": ["X"],
+                "plot_format": "bmp",
+            },
+            schema=schema,
+        )
+
+
 @pytest.mark.parametrize(
     "params_file",
     ["params_sim.yaml", "params_ps1.yaml", "params_ps2.yaml", "params_pe.yaml"],
 )
 def test_workflow_default_params_valid(params_file: str) -> None:
+    schema = _load_nextflow_schema()
     cfg = yaml.safe_load((WORKFLOWS_DIR / params_file).read_text(encoding="utf-8"))
     assert isinstance(cfg, dict)
-    for key in ("simulator", "model", "runs", "report_variables"):
-        assert key in cfg
+    jsonschema.validate(instance=cfg, schema=schema)
 
 
 def _all_test_yaml_configs() -> list[Path]:
@@ -75,11 +124,10 @@ def _all_test_yaml_configs() -> list[Path]:
 
 @pytest.mark.parametrize("config_path", _all_test_yaml_configs(), ids=lambda p: f"{p.parent.name}/{p.name}")
 def test_consolidated_nextflow_configs_are_valid(config_path: Path) -> None:
+    schema = _load_nextflow_schema()
     cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     assert isinstance(cfg, dict)
-
-    for key in ("simulator", "model", "runs", "report_variables"):
-        assert key in cfg, f"Missing key {key!r} in {config_path}"
+    jsonschema.validate(instance=cfg, schema=schema)
 
     overlap = LEGACY_STANDALONE_KEYS.intersection(cfg.keys())
     assert not overlap, f"Legacy standalone keys {overlap} still present in {config_path}"
@@ -95,3 +143,31 @@ def test_consolidated_nextflow_configs_are_valid(config_path: Path) -> None:
         for ds in exp_ds:
             if ds:
                 assert (models_dir / ds).is_file(), f"Dataset {ds} missing for {config_path}"
+
+
+def test_project_devops_and_docs_configs_valid() -> None:
+    dockerfile = REPO_ROOT / "Dockerfile"
+    assert dockerfile.is_file()
+    docker_text = dockerfile.read_text(encoding="utf-8")
+    assert "FROM python:3.14-slim" in docker_text
+    assert "USER sbpipe" in docker_text
+
+    mkdocs_cfg = yaml.safe_load((REPO_ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
+    assert mkdocs_cfg["site_name"] == "SBpipe"
+    assert mkdocs_cfg["theme"]["name"] == "material"
+
+    precommit_cfg = yaml.safe_load((REPO_ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8"))
+    assert "repos" in precommit_cfg
+
+    dependabot_cfg = yaml.safe_load((REPO_ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
+    ecosystems = {u["package-ecosystem"] for u in dependabot_cfg["updates"]}
+    assert {"pip", "github-actions", "docker"} <= ecosystems
+
+    for wf_name in ("ci.yml", "release.yml", "docs.yml"):
+        wf_cfg = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / wf_name).read_text(encoding="utf-8"))
+        assert "jobs" in wf_cfg
+
+    # Ensure legacy Sphinx / Snakemake artifacts are removed
+    assert not (REPO_ROOT / "docs" / "sbpipe.pdf").exists()
+    assert not (REPO_ROOT / "docs" / "conf.py").exists()
+    assert not (REPO_ROOT / "conda_recipe" / "sbpipe_dependencies.sh").exists()

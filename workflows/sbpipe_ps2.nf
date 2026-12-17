@@ -6,66 +6,19 @@ nextflow.enable.dsl = 2
  * Usage: nextflow run workflows/sbpipe_ps2.nf -params-file workflows/params_ps2.yaml
  */
 
+include {
+    SBPIPE_MODEL_CHECKING
+    SBPIPE_PREPROC
+    SBPIPE_GEN_DATA
+} from './modules/common'
+
 def isCopasi   = params.simulator == 'Copasi'
 def copasiFlag = isCopasi ? '--copasi' : '--no-copasi'
+def plotFormat = (params.plot_format ?: 'png').toString().toLowerCase()
 def modelFile  = file("${params.models_dir}/${params.model}")
 def modelName  = modelFile.baseName
 def modelExt   = ".${modelFile.extension}"
 def workOutdir = "${params.outdir}/${modelName}"
-
-process SBPIPE_MODEL_CHECKING {
-    publishDir "${workOutdir}/ps2_checking", mode: 'copy'
-
-    input:
-    path model
-
-    output:
-    path "${modelName}_check.txt"
-
-    script:
-    """
-    sbpipe-step model-check \
-        --infile "${model}" \
-        --outfile "${modelName}_check.txt" \
-        --task-name "Scan" \
-        ${copasiFlag}
-    """
-}
-
-process SBPIPE_PREPROC {
-    publishDir "${workOutdir}/ps2_preproc", mode: 'copy'
-
-    input:
-    tuple val(rep), path(model), path(check_file)
-
-    output:
-    tuple val(rep), path("${modelName}_${rep}${modelExt}")
-
-    script:
-    """
-    sbpipe-step preproc \
-        --infile "${model}" \
-        --outfile "${modelName}_${rep}${modelExt}" \
-        ${copasiFlag}
-    """
-}
-
-process SBPIPE_GEN_DATA {
-    publishDir "${workOutdir}/ps2_preproc", mode: 'copy'
-
-    input:
-    tuple val(rep), path(rep_model)
-
-    output:
-    tuple val(rep), path("${modelName}_${rep}.csv")
-
-    script:
-    """
-    sbpipe-step generate-data \
-        --infile "${rep_model}" \
-        ${copasiFlag}
-    """
-}
 
 process SBPIPE_PS2_POSTPROC {
     publishDir "${workOutdir}/ps2_postproc", mode: 'copy'
@@ -94,7 +47,7 @@ process SBPIPE_PS2_PLOT {
     tuple val(rep), path(tp_csvs, stageAs: 'postproc_in/*')
 
     output:
-    path "*.pdf"
+    path "*.${plotFormat}"
 
     script:
     """
@@ -104,7 +57,8 @@ process SBPIPE_PS2_PLOT {
         --scanned-par2 "${params.scanned_par2}" \
         --inputdir postproc_in \
         --outputdir . \
-        --repeat "${rep}"
+        --repeat "${rep}" \
+        --plot-format "${plotFormat}"
     """
 }
 
@@ -134,9 +88,9 @@ workflow {
     ch_model   = Channel.value(modelFile)
     ch_repeats = Channel.of(1..(params.runs as int))
 
-    ch_check    = SBPIPE_MODEL_CHECKING(ch_model)
-    ch_preproc  = SBPIPE_PREPROC(ch_repeats.combine(ch_model).combine(ch_check))
-    ch_raw      = SBPIPE_GEN_DATA(ch_preproc)
+    ch_check    = SBPIPE_MODEL_CHECKING(ch_model, modelName, 'Scan', copasiFlag, 'ps2_checking')
+    ch_preproc  = SBPIPE_PREPROC(ch_repeats.combine(ch_model).combine(ch_check), modelName, modelExt, copasiFlag, 'ps2_preproc')
+    ch_raw      = SBPIPE_GEN_DATA(ch_preproc, modelName, copasiFlag, 'ps2_preproc')
     ch_postproc = SBPIPE_PS2_POSTPROC(ch_raw)
     ch_plots    = SBPIPE_PS2_PLOT(ch_postproc).flatten().collect()
 

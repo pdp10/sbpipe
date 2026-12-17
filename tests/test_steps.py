@@ -267,10 +267,13 @@ def test_step_cli_end_to_end_and_failures(tmp_path: Path) -> None:
                 "model",
                 "--variable",
                 "X",
+                "--plot-format",
+                "png",
             ],
         ).exit_code
         == 0
     )
+    assert (plots_dir / "model_X_mean_sd_ci95.png").is_file()
     assert (
         runner.invoke(
             step_cli.cli,
@@ -284,10 +287,13 @@ def test_step_cli_end_to_end_and_failures(tmp_path: Path) -> None:
                 "model",
                 "--variable",
                 "X",
+                "--plot-format",
+                "svg",
             ],
         ).exit_code
         == 0
     )
+    assert (plots_dir / "model_X_heatmap.svg").is_file()
     assert (
         runner.invoke(
             step_cli.cli,
@@ -303,11 +309,34 @@ def test_step_cli_end_to_end_and_failures(tmp_path: Path) -> None:
                 "model",
                 "--prefix",
                 "report_sim_",
+                "--stats-file",
+                str(tmp_path / "stats.csv"),
             ],
         ).exit_code
         == 0
     )
-    assert (tmp_path / "report_sim_model.md").exists()
+    md_text = (tmp_path / "report_sim_model.md").read_text(encoding="utf-8")
+    assert "## Summary Statistics" in md_text
+    assert "![model X mean sd ci95](sim_plots/model_X_mean_sd_ci95.png)" in md_text
+
+    # Invalid plot format fails cleanly
+    res_bad_fmt = runner.invoke(
+        step_cli.cli,
+        [
+            "sim-plot-comb",
+            "--inputdir",
+            str(var_dir),
+            "--outputdir",
+            str(plots_dir),
+            "--model",
+            "model",
+            "--variable",
+            "X",
+            "--plot-format",
+            "bmp",
+        ],
+    )
+    assert res_bad_fmt.exit_code == 2
 
     # Removed LaTeX/PDF subcommands fail cleanly
     assert runner.invoke(step_cli.cli, ["report-latex"]).exit_code == 2

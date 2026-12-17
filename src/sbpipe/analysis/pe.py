@@ -36,7 +36,7 @@ from sbpipe.analysis.plots import (
     scatterplot_ple,
     scatterplot_w_colour,
 )
-from sbpipe.analysis.themes import apply_theme, basic_theme, pca_theme
+from sbpipe.analysis.themes import apply_theme, basic_theme, pca_theme, validate_plot_format
 
 OBJVAL_COL = "ObjVal"
 _MAD_CONSTANT = 1.4826  # matches R stats::mad() normal consistency constant
@@ -309,8 +309,10 @@ def plot_sampled_ple(
     model: str,
     logspace: bool = True,
     scientific_notation: bool = True,
+    plot_format: str = "png",
 ) -> None:
     """Plot sampled 1D profile likelihood estimation scatter plot with CL thresholds."""
+    ext = validate_plot_format(plot_format)
     out_dir = Path(plots_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     parameter = str(df99.columns[1])
@@ -324,7 +326,7 @@ def plot_sampled_ple(
     ax.set_title("PLE (sampled)")
     apply_theme(ax, basic_theme())
     fig.tight_layout()
-    fig.savefig(out_dir / f"{model}_approx_ple_{parameter}.pdf", dpi=300)
+    fig.savefig(out_dir / f"{model}_approx_ple_{parameter}.{ext}", dpi=300)
     plt.close(fig)
 
 
@@ -336,6 +338,7 @@ def sampled_ple_analysis(
     fileout_param_estim_summary: str | Path,
     logspace: bool = True,
     scientific_notation: bool = True,
+    plot_format: str = "png",
 ) -> None:
     """Run sampled 1D PLE plot and CSV statistics for one parameter."""
     out_dir = Path(plots_dir)
@@ -353,7 +356,9 @@ def sampled_ple_analysis(
     cl99 = float(dt_stats["CL99ObjVal"])
 
     df99 = df[df[OBJVAL_COL] <= cl99]
-    plot_sampled_ple(df99, cl66, cl95, cl99, out_dir, model, logspace, scientific_notation)
+    plot_sampled_ple(
+        df99, cl66, cl95, cl99, out_dir, model, logspace, scientific_notation, plot_format=plot_format
+    )
 
     ci_obj = compute_sampled_ple_stats(df, min_objval, cl66, cl95, cl99, logspace)
     df_ple_stats = pd.DataFrame(
@@ -422,8 +427,10 @@ def parameter_density_analysis(
     fileout_param_estim_summary: str | Path = "",
     logspace: bool = True,
     scientific_notation: bool = True,
+    plot_format: str = "png",
 ) -> None:
     """Compute parameter density histogram (and summary stats for BestFits)."""
+    ext = validate_plot_format(plot_format)
     out_dir = Path(plots_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     df = _read_table(filename, usecols=[OBJVAL_COL, parameter])[[OBJVAL_COL, parameter]]
@@ -437,18 +444,18 @@ def parameter_density_analysis(
             return
         if thres == "CL66":
             df = df[df[OBJVAL_COL] <= float(dt_stats["CL66ObjVal"])]
-            fileout = out_dir / f"{model}_cl66_fits_{parameter}.pdf"
+            fileout = out_dir / f"{model}_cl66_fits_{parameter}.{ext}"
             title = "fits <= CL66%"
         elif thres == "CL95":
             df = df[df[OBJVAL_COL] <= float(dt_stats["CL95ObjVal"])]
-            fileout = out_dir / f"{model}_cl95_fits_{parameter}.pdf"
+            fileout = out_dir / f"{model}_cl95_fits_{parameter}.{ext}"
             title = "fits <= CL95%"
         elif thres == "CL99":
             df = df[df[OBJVAL_COL] <= float(dt_stats["CL99ObjVal"])]
-            fileout = out_dir / f"{model}_cl99_fits_{parameter}.pdf"
+            fileout = out_dir / f"{model}_cl99_fits_{parameter}.{ext}"
             title = "fits <= CL99%"
         elif thres == "All":
-            fileout = out_dir / f"{model}_all_fits_{parameter}.pdf"
+            fileout = out_dir / f"{model}_all_fits_{parameter}.{ext}"
             title = "all fits"
         else:
             warnings.warn(
@@ -459,7 +466,7 @@ def parameter_density_analysis(
             return
     else:
         df = _select_best_fits(df, best_fits_percent)
-        fileout = out_dir / f"{model}_best_fits_{parameter}.pdf"
+        fileout = out_dir / f"{model}_best_fits_{parameter}.{ext}"
         title = "best fits"
         raw_vals = pd.to_numeric(df[parameter], errors="coerce").dropna().to_numpy(dtype=float)
         param_values = 10.0**raw_vals if logspace else raw_vals
@@ -522,8 +529,10 @@ def sampled_2d_ple_analysis(
     fileout_param_estim_summary: str | Path = "",
     logspace: bool = True,
     scientific_notation: bool = True,
+    plot_format: str = "png",
 ) -> None:
     """Run 2D sampled PLE correlation plot for a parameter pair."""
+    ext = validate_plot_format(plot_format)
     out_dir = Path(plots_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     df = _read_table(filename, usecols=[OBJVAL_COL, parameter1, parameter2])[
@@ -539,18 +548,18 @@ def sampled_2d_ple_analysis(
             return
         if thres == "CL66":
             df = df[df[OBJVAL_COL] <= float(dt_stats["CL66ObjVal"])]
-            fileout = out_dir / f"{model}_ple_2d_cl66_fits_{parameter1}_{parameter2}.pdf"
+            fileout = out_dir / f"{model}_ple_2d_cl66_fits_{parameter1}_{parameter2}.{ext}"
             title = "fits <= CL66%"
         elif thres == "CL95":
             df = df[df[OBJVAL_COL] <= float(dt_stats["CL95ObjVal"])]
-            fileout = out_dir / f"{model}_ple_2d_cl95_fits_{parameter1}_{parameter2}.pdf"
+            fileout = out_dir / f"{model}_ple_2d_cl95_fits_{parameter1}_{parameter2}.{ext}"
             title = "fits <= CL95%"
         elif thres == "CL99":
             df = df[df[OBJVAL_COL] <= float(dt_stats["CL99ObjVal"])]
-            fileout = out_dir / f"{model}_ple_2d_cl99_fits_{parameter1}_{parameter2}.pdf"
+            fileout = out_dir / f"{model}_ple_2d_cl99_fits_{parameter1}_{parameter2}.{ext}"
             title = "fits <= CL99%"
         elif thres == "All":
-            fileout = out_dir / f"{model}_ple_2d_all_fits_{parameter1}_{parameter2}.pdf"
+            fileout = out_dir / f"{model}_ple_2d_all_fits_{parameter1}_{parameter2}.{ext}"
             title = "all fits"
         else:
             warnings.warn(
@@ -561,7 +570,7 @@ def sampled_2d_ple_analysis(
             return
     else:
         df = _select_best_fits(df, best_fits_percent)
-        fileout = out_dir / f"{model}_ple_2d_best_fits_{parameter1}_{parameter2}.pdf"
+        fileout = out_dir / f"{model}_ple_2d_best_fits_{parameter1}_{parameter2}.{ext}"
         title = "best fits"
 
     df_sorted = df.sort_values(by=OBJVAL_COL, ascending=False)
@@ -572,15 +581,17 @@ def plot_objval_vs_iters(
     objval_vec: np.ndarray | pd.Series | list[float],
     model: str,
     plots_dir: str | Path,
+    plot_format: str = "png",
 ) -> None:
     """Plot objective value vs iteration number in log10 scale."""
+    ext = validate_plot_format(plot_format)
     out_dir = Path(plots_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     fig, ax = plt.subplots(figsize=(8, 6))
     plot_fits(objval_vec, ax=ax)
     apply_theme(ax, basic_theme())
     fig.tight_layout()
-    fig.savefig(out_dir / f"{model}_objval_vs_iter.pdf", dpi=300)
+    fig.savefig(out_dir / f"{model}_objval_vs_iter.{ext}", dpi=300)
     plt.close(fig)
 
 
@@ -588,10 +599,11 @@ def objval_vs_iters_analysis(
     model: str,
     filename: str | Path,
     plots_dir: str | Path,
+    plot_format: str = "png",
 ) -> None:
     """Load ObjVal column from fits dataset and plot objective value vs iterations."""
     df = _read_table(filename, usecols=[OBJVAL_COL])
-    plot_objval_vs_iters(df[OBJVAL_COL].to_numpy(dtype=float), model, plots_dir)
+    plot_objval_vs_iters(df[OBJVAL_COL].to_numpy(dtype=float), model, plots_dir, plot_format=plot_format)
 
 
 def combine_param_ple_stats(
@@ -629,8 +641,10 @@ def parameter_pca_analysis(
     filename: str | Path,
     plots_dir: str | Path,
     best_fits_percent: float = 50.0,
+    plot_format: str = "png",
 ) -> None:
-    """Run standardized PCA (matching FactoMineR::PCA) and generate CSVs + diagnostic PDFs."""
+    """Run standardized PCA (matching FactoMineR::PCA) and generate CSVs + diagnostic plots."""
+    ext = validate_plot_format(plot_format)
     file_path = Path(filename)
     out_dir = Path(plots_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -698,7 +712,7 @@ def parameter_pca_analysis(
     ax.set_title("Scree plot")
     apply_theme(ax, theme)
     fig.tight_layout()
-    fig.savefig(out_dir / f"{model}_eigenvalues.pdf", dpi=300)
+    fig.savefig(out_dir / f"{model}_eigenvalues.{ext}", dpi=300)
     plt.close(fig)
 
     if ndims < 2:
@@ -721,7 +735,7 @@ def parameter_pca_analysis(
         ax.set_title(f"PC{d + 1}")
         apply_theme(ax, theme)
         fig.tight_layout()
-        fig.savefig(out_dir / f"{model}_contrib_var_PC{d + 1}.pdf", dpi=300)
+        fig.savefig(out_dir / f"{model}_contrib_var_PC{d + 1}.{ext}", dpi=300)
         plt.close(fig)
 
     # Pairwise PC plots (individuals, variables correlation circle, biplot)
@@ -746,7 +760,7 @@ def parameter_pca_analysis(
         ax.set_title("PCA - indiv")
         apply_theme(ax, theme)
         fig.tight_layout()
-        fig.savefig(out_dir / f"{model}_individuals_PC{c1 + 1}_PC{c2 + 1}.pdf", dpi=300)
+        fig.savefig(out_dir / f"{model}_individuals_PC{c1 + 1}_PC{c2 + 1}.{ext}", dpi=300)
         plt.close(fig)
 
         # Variables correlation circle plot
@@ -770,7 +784,7 @@ def parameter_pca_analysis(
         ax.set_title("PCA - vars")
         apply_theme(ax, theme)
         fig.tight_layout()
-        fig.savefig(out_dir / f"{model}_variables_PC{c1 + 1}_PC{c2 + 1}.pdf", dpi=300)
+        fig.savefig(out_dir / f"{model}_variables_PC{c1 + 1}_PC{c2 + 1}.{ext}", dpi=300)
         plt.close(fig)
 
         # Biplot
@@ -799,7 +813,7 @@ def parameter_pca_analysis(
         ax.set_title("PCA - biplot")
         apply_theme(ax, theme)
         fig.tight_layout()
-        fig.savefig(out_dir / f"{model}_biplot_PC{c1 + 1}_PC{c2 + 1}.pdf", dpi=300)
+        fig.savefig(out_dir / f"{model}_biplot_PC{c1 + 1}_PC{c2 + 1}.{ext}", dpi=300)
         plt.close(fig)
 
 
@@ -818,6 +832,7 @@ def sbpiper_pe(
     plot_2d_99cl_corr: bool = True,
     logspace: bool = True,
     scientific_notation: bool = True,
+    plot_format: str = "png",
 ) -> None:
     """Run the full parameter estimation analysis pipeline."""
     df_final = _read_table(finalfits_filenamein)
@@ -868,12 +883,21 @@ def sbpiper_pe(
         final_path = final_path.with_name(final_path.name.replace(".csv", "_log10.csv"))
         all_path = all_path.with_name(all_path.name.replace(".csv", "_log10.csv"))
 
-    objval_vs_iters_analysis(model, all_path, plots_dir)
-    parameter_pca_analysis(model, final_path, plots_dir, best_fits_percent=best_fits_percent)
+    objval_vs_iters_analysis(model, all_path, plots_dir, plot_format=plot_format)
+    parameter_pca_analysis(
+        model, final_path, plots_dir, best_fits_percent=best_fits_percent, plot_format=plot_format
+    )
 
     for param in param_names:
         sampled_ple_analysis(
-            model, all_path, param, plots_dir, fileout_param_estim_summary, logspace, scientific_notation
+            model,
+            all_path,
+            param,
+            plots_dir,
+            fileout_param_estim_summary,
+            logspace,
+            scientific_notation,
+            plot_format=plot_format,
         )
         parameter_density_analysis(
             model,
@@ -885,6 +909,7 @@ def sbpiper_pe(
             "",
             logspace,
             scientific_notation,
+            plot_format=plot_format,
         )
         for thres in ("CL66", "CL95", "CL99"):
             parameter_density_analysis(
@@ -897,6 +922,7 @@ def sbpiper_pe(
                 fileout_param_estim_summary,
                 logspace,
                 scientific_notation,
+                plot_format=plot_format,
             )
 
     combine_param_best_fits_stats(plots_dir, fileout_param_estim_best_fits_details)
@@ -915,6 +941,7 @@ def sbpiper_pe(
                 "",
                 logspace,
                 scientific_notation,
+                plot_format=plot_format,
             )
             if plot_2d_66cl_corr:
                 sampled_2d_ple_analysis(
@@ -928,6 +955,7 @@ def sbpiper_pe(
                     fileout_param_estim_summary,
                     logspace,
                     scientific_notation,
+                    plot_format=plot_format,
                 )
             if plot_2d_95cl_corr:
                 sampled_2d_ple_analysis(
@@ -941,6 +969,7 @@ def sbpiper_pe(
                     fileout_param_estim_summary,
                     logspace,
                     scientific_notation,
+                    plot_format=plot_format,
                 )
             if plot_2d_99cl_corr:
                 sampled_2d_ple_analysis(
@@ -954,4 +983,5 @@ def sbpiper_pe(
                     fileout_param_estim_summary,
                     logspace,
                     scientific_notation,
+                    plot_format=plot_format,
                 )

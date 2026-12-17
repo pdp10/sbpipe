@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/pdp10/sbpipe/master/workflows/nextflow_schema.json",
+  "title": "SBpipe Nextflow DSL2 Pipeline Parameters",
+  "description": "Parameter schema for SBpipe simulation, parameter scan, and parameter estimation Nextflow workflows.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["simulator", "model", "runs", "report_variables"],
+  "properties": {
+    "models_dir": {
+      "type": "string",
+      "default": "Models",
+      "description": "Directory containing input models and experimental datasets."
+    },
+    "outdir": {
+      "type": "string",
+      "default": "Results",
+      "description": "Base output directory for workflow results and Markdown reports."
+    },
+    "simulator": {
+      "type": "string",
+      "enum": ["Copasi", "Python"],
+      "default": "Copasi",
+      "description": "Model execution engine ('Copasi' for CopasiSE .cps models, 'Python' for script wrappers)."
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Model filename inside models_dir (e.g. 'insulin_receptor.cps' or 'insulin_receptor.py')."
+    },
+    "runs": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1,
+      "description": "Number of independent simulation or estimation repeats."
+    },
+    "report_variables": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Ordered list of model species or estimated parameters to summarise and plot."
+    },
+    "plot_format": {
+      "type": "string",
+      "enum": ["png", "svg", "pdf"],
+      "default": "png",
+      "description": "Output image format for generated plots ('png' and 'svg' render inline in Markdown reports)."
+    },
+    "exp_dataset": {
+      "type": ["string", "array"],
+      "items": {
+        "type": "string"
+      },
+      "default": "",
+      "description": "Experimental dataset filename (string for sim, list of filenames for pe) inside models_dir."
+    },
+    "plot_exp_dataset": {
+      "type": "boolean",
+      "default": false,
+      "description": "Overlay experimental data points onto simulated time-course plots."
+    },
+    "exp_dataset_alpha": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "default": 1.0,
+      "description": "Opacity (alpha) for experimental dataset markers."
+    },
+    "xaxis_label": {
+      "type": "string",
+      "default": "Time [min]",
+      "description": "X-axis label for time-course and single-parameter scan plots."
+    },
+    "yaxis_label": {
+      "type": "string",
+      "default": "Level [a.u.]",
+      "description": "Y-axis label for time-course and single-parameter scan plots."
+    },
+    "scanned_par": {
+      "type": "string",
+      "default": "",
+      "description": "Scanned parameter name for single-parameter scan (ps1)."
+    },
+    "simulate__intervals": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 50,
+      "description": "Number of time-course simulation intervals per scan level (ps1)."
+    },
+    "ps1_knock_down_only": {
+      "type": "boolean",
+      "default": true,
+      "description": "True if the single-parameter scan only reduces (knocks down) the parameter."
+    },
+    "ps1_percent_levels": {
+      "type": "boolean",
+      "default": true,
+      "description": "True if single-parameter scan levels are expressed as percentages."
+    },
+    "min_level": {
+      "type": "number",
+      "default": 0,
+      "description": "Minimum scan level for single-parameter scan (ps1)."
+    },
+    "max_level": {
+      "type": "number",
+      "default": 100,
+      "description": "Maximum scan level for single-parameter scan (ps1)."
+    },
+    "levels_number": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 10,
+      "description": "Number of scan levels for single-parameter scan (ps1)."
+    },
+    "homogeneous_lines": {
+      "type": "boolean",
+      "default": false,
+      "description": "Use uniform line styling across single-parameter scan levels."
+    },
+    "scanned_par1": {
+      "type": "string",
+      "default": "",
+      "description": "First scanned parameter name for double-parameter scan (ps2)."
+    },
+    "scanned_par2": {
+      "type": "string",
+      "default": "",
+      "description": "Second scanned parameter name for double-parameter scan (ps2)."
+    },
+    "sim_length": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 5,
+      "description": "Simulation duration / number of time points for double-parameter scan (ps2)."
+    },
+    "round": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1,
+      "description": "Parameter estimation round index (pe)."
+    },
+    "best_fits_percent": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 100,
+      "default": 75,
+      "description": "Percentage of lowest-objective fits retained as best fits (pe)."
+    },
+    "data_point_num": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 33,
+      "description": "Number of experimental data points used to compute confidence thresholds (pe)."
+    },
+    "plot_2d_66cl_corr": {
+      "type": "boolean",
+      "default": true,
+      "description": "Generate 2D sampled PLE plots at the 66% confidence level (pe)."
+    },
+    "plot_2d_95cl_corr": {
+      "type": "boolean",
+      "default": true,
+      "description": "Generate 2D sampled PLE plots at the 95% confidence level (pe)."
+    },
+    "plot_2d_99cl_corr": {
+      "type": "boolean",
+      "default": true,
+      "description": "Generate 2D sampled PLE plots at the 99% confidence level (pe)."
+    },
+    "plot_2d_all_corr": {
+      "type": "boolean",
+      "default": false,
+      "description": "Generate 2D sampled PLE and density plots across all fits (pe)."
+    },
+    "logspace": {
+      "type": "boolean",
+      "default": true,
+      "description": "Transform parameter values to log10 space for PE analysis and plots."
+    },
+    "scientific_notation": {
+      "type": "boolean",
+      "default": true,
+      "description": "Format parameter axis tick labels in scientific notation (pe)."
+    }
+  }
+}

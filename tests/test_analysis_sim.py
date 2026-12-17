@@ -93,19 +93,45 @@ def test_sbpiper_sim_end_to_end_and_missing_input(tmp_path: Path) -> None:
     ]
     assert len(df_stats) == 3
 
-    for expected_pdf in (
-        "ir_Y.pdf",
-        "ir_Y_w_exp_data.pdf",
-        "ir_Y_heatmap.pdf",
-        "ir_Y_heatmap_scaled.pdf",
-        "ir_Y_mean.pdf",
-        "ir_Y_mean_sd.pdf",
-        "ir_Y_mean_sd_ci95.pdf",
-        "ir_Y_mean_w_exp_data.pdf",
-        "ir_Y_mean_sd_w_exp_data.pdf",
-        "ir_Y_mean_sd_ci95_w_exp_data.pdf",
+    for expected_png in (
+        "ir_Y.png",
+        "ir_Y_w_exp_data.png",
+        "ir_Y_heatmap.png",
+        "ir_Y_heatmap_scaled.png",
+        "ir_Y_mean.png",
+        "ir_Y_mean_sd.png",
+        "ir_Y_mean_sd_ci95.png",
+        "ir_Y_mean_w_exp_data.png",
+        "ir_Y_mean_sd_w_exp_data.png",
+        "ir_Y_mean_sd_ci95_w_exp_data.png",
     ):
-        assert (plots_dir / expected_pdf).is_file()
+        assert (plots_dir / expected_png).is_file()
+
+    # Configurable SVG and PDF plot formats + invalid format failure
+    svg_dir = tmp_path / "plots_svg"
+    sim.plot_comb_sims(repeats_file.parent, svg_dir, "ir", column_to_read="Y", plot_format="svg")
+    assert (svg_dir / "ir_Y_mean.svg").is_file()
+    pdf_dir = tmp_path / "plots_pdf"
+    sim.plot_sep_sims(repeats_file.parent, pdf_dir, "ir", column_to_read="Y", plot_format="pdf")
+    assert (pdf_dir / "ir_Y.pdf").is_file()
+    with pytest.raises(ValueError, match="Unsupported plot_format"):
+        sim.plot_comb_sims(repeats_file.parent, svg_dir, "ir", column_to_read="Y", plot_format="gif")
+
+    # Single-repeat simulation (runs=1) succeeds cleanly
+    single_in = tmp_path / "single_in"
+    single_in.mkdir()
+    (single_in / "solo_1.csv").write_text("Time\tY\n0\t1.0\n1\t2.0\n2\t3.0\n", encoding="utf-8")
+    single_plots = tmp_path / "single_plots"
+    sim.sbpiper_sim(
+        model="solo",
+        inputdir=single_in,
+        outputdir=single_plots,
+        outputfile_stats=tmp_path / "single_stats.csv",
+        outputfile_repeats=tmp_path / "single_by_var" / "solo_Y.csv",
+        column_to_read="Y",
+    )
+    assert (single_plots / "solo_Y_mean_sd_ci95.png").is_file()
+    assert not (single_plots / "solo_Y_heatmap.png").exists()
 
     # Unsuccessful path: empty input directory raises FileNotFoundError
     empty_dir = tmp_path / "empty"

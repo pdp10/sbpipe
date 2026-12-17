@@ -22,7 +22,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from sbpipe.analysis.plots import scatterplot_w_colour
-from sbpipe.analysis.themes import apply_theme, basic_theme
+from sbpipe.analysis.themes import apply_theme, basic_theme, validate_plot_format
 
 
 def _read_table(path: str | Path) -> pd.DataFrame:
@@ -36,8 +36,10 @@ def plot_double_param_scan_data(
     inputdir: str | Path,
     outputdir: str | Path,
     run: int | str,
+    plot_format: str = "png",
 ) -> None:
-    """Plot double-parameter scan results across time points as colored scatter PDFs."""
+    """Plot double-parameter scan results across time points as colored scatter plots."""
+    ext = validate_plot_format(plot_format)
     in_dir = Path(inputdir)
     out_dir = Path(outputdir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -63,7 +65,7 @@ def plot_double_param_scan_data(
             apply_theme(ax, theme)
             fig.tight_layout()
             fig.savefig(
-                out_dir / f"{model}__eval_{column}__rep_{run}__tp_{tp}.pdf",
+                out_dir / f"{model}__eval_{column}__rep_{run}__tp_{tp}.{ext}",
                 dpi=300,
             )
             plt.close(fig)
@@ -76,6 +78,9 @@ def sbpiper_ps2(
     inputdir: str | Path,
     outputdir: str | Path,
     run: int | str,
+    plot_format: str = "png",
 ) -> None:
     """Run double-parameter scan plotting."""
-    plot_double_param_scan_data(model, scanned_par1, scanned_par2, inputdir, outputdir, run)
+    plot_double_param_scan_data(
+        model, scanned_par1, scanned_par2, inputdir, outputdir, run, plot_format=plot_format
+    )

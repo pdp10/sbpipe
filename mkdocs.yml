@@ -1,0 +1,63 @@
+site_name: SBpipe
+site_description: Pipelines for systems modelling of biological networks
+site_url: https://pdp10.github.io/sbpipe/
+repo_url: https://github.com/pdp10/sbpipe
+repo_name: pdp10/sbpipe
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - content.code.copy
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: numpy
+            show_source: true
+            show_root_heading: true
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Getting Started:
+      - Installation: getting_started/installation.md
+      - Quickstart: getting_started/quickstart.md
+  - Workflows:
+      - Overview & Configuration: workflows/overview.md
+      - Time-Course Simulation: workflows/sim.md
+      - Single-Parameter Scan: workflows/ps1.md
+      - Double-Parameter Scan: workflows/ps2.md
+      - Parameter Estimation: workflows/pe.md
+  - API Reference: api/reference.md
+  - Contributing: contributing.md

@@ -6,66 +6,19 @@ nextflow.enable.dsl = 2
  * Usage: nextflow run workflows/sbpipe_ps1.nf -params-file workflows/params_ps1.yaml
  */
 
+include {
+    SBPIPE_MODEL_CHECKING
+    SBPIPE_PREPROC
+    SBPIPE_GEN_DATA
+} from './modules/common'
+
 def isCopasi   = params.simulator == 'Copasi'
 def copasiFlag = isCopasi ? '--copasi' : '--no-copasi'
+def plotFormat = (params.plot_format ?: 'png').toString().toLowerCase()
 def modelFile  = file("${params.models_dir}/${params.model}")
 def modelName  = modelFile.baseName
 def modelExt   = ".${modelFile.extension}"
 def workOutdir = "${params.outdir}/${modelName}"
-
-process SBPIPE_MODEL_CHECKING {
-    publishDir "${workOutdir}/ps1_checking", mode: 'copy'
-
-    input:
-    path model
-
-    output:
-    path "${modelName}_check.txt"
-
-    script:
-    """
-    sbpipe-step model-check \
-        --infile "${model}" \
-        --outfile "${modelName}_check.txt" \
-        --task-name "Scan" \
-        ${copasiFlag}
-    """
-}
-
-process SBPIPE_PREPROC {
-    publishDir "${workOutdir}/ps1_preproc", mode: 'copy'
-
-    input:
-    tuple val(rep), path(model), path(check_file)
-
-    output:
-    tuple val(rep), path("${modelName}_${rep}${modelExt}")
-
-    script:
-    """
-    sbpipe-step preproc \
-        --infile "${model}" \
-        --outfile "${modelName}_${rep}${modelExt}" \
-        ${copasiFlag}
-    """
-}
-
-process SBPIPE_GEN_DATA {
-    publishDir "${workOutdir}/ps1_preproc", mode: 'copy'
-
-    input:
-    tuple val(rep), path(rep_model)
-
-    output:
-    tuple val(rep), path("${modelName}_${rep}.csv")
-
-    script:
-    """
-    sbpipe-step generate-data \
-        --infile "${rep_model}" \
-        ${copasiFlag}
-    """
-}
 
 process SBPIPE_PS1_POSTPROC {
     publishDir "${workOutdir}/ps1_postproc", mode: 'copy'
@@ -96,7 +49,7 @@ process SBPIPE_PS1_PLOT {
     tuple val(rep), path(level_csvs, stageAs: 'postproc_in/*')
 
     output:
-    path "*.pdf"
+    path "*.${plotFormat}"
 
     script:
     def inhibFlag = params.ps1_knock_down_only ? '--inhibition-only' : '--no-inhibition-only'
@@ -115,7 +68,8 @@ process SBPIPE_PS1_PLOT {
         --levels-number ${params.levels_number} \
         ${homogFlag} \
         --xaxis-label "${params.xaxis_label}" \
-        --yaxis-label "${params.yaxis_label}"
+        --yaxis-label "${params.yaxis_label}" \
+        --plot-format "${plotFormat}"
     """
 }
 
@@ -144,9 +98,9 @@ workflow {
     ch_model   = Channel.value(modelFile)
     ch_repeats = Channel.of(1..(params.runs as int))
 
-    ch_check    = SBPIPE_MODEL_CHECKING(ch_model)
-    ch_preproc  = SBPIPE_PREPROC(ch_repeats.combine(ch_model).combine(ch_check))
-    ch_raw      = SBPIPE_GEN_DATA(ch_preproc)
+    ch_check    = SBPIPE_MODEL_CHECKING(ch_model, modelName, 'Scan', copasiFlag, 'ps1_checking')
+    ch_preproc  = SBPIPE_PREPROC(ch_repeats.combine(ch_model).combine(ch_check), modelName, modelExt, copasiFlag, 'ps1_preproc')
+    ch_raw      = SBPIPE_GEN_DATA(ch_preproc, modelName, copasiFlag, 'ps1_preproc')
     ch_postproc = SBPIPE_PS1_POSTPROC(ch_raw)
     ch_plots    = SBPIPE_PS1_PLOT(ch_postproc).flatten().collect()
 
