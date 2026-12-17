@@ -14,7 +14,10 @@
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
+from sbpipe.simul.copasi import model_checking as mc_mod
 from sbpipe.simul.copasi.copasi import Copasi
 from sbpipe.simul.pl_simul import PLSimul
 from sbpipe.simul.python.python import Python
@@ -26,45 +29,78 @@ def test_simul_report_sanitization_and_pe_collection(tmp_path: Path) -> None:
     for removed_method in ("sim", "ps1", "ps2", "pe", "_run_par_comput"):
         assert not hasattr(sim, removed_method)
 
+    rep = tmp_path / "header.csv"
+    rep.write_text("Time\tValues[k-1].InitialValue\tCompartments[C.1].InitialVolume\n0\t1\t2\n", encoding="utf-8")
+    sim.replace_str_in_report(rep)
+    assert rep.read_text(encoding="utf-8").splitlines()[0] == "Time\tk_1\tC_1"
+
     in_dir = tmp_path / "in"
     out_dir = tmp_path / "out"
     in_dir.mkdir()
     out_dir.mkdir()
 
-    rep1 = in_dir / "model_1.csv"
-    rep2 = in_dir / "model_2.csv"
-    rep1.write_text("rss\tk1\tk2\n10.0\t0.1\t0.2\n1.5\t0.5\t0.6\n", encoding="utf-8")
-    rep2.write_text("rss\tk1\tk2\n8.0\t0.2\t0.3\n0.9\t0.4\t0.7\n", encoding="utf-8")
+    # Include file without trailing newline to ensure newline normalization
+    (in_dir / "model_1.csv").write_text("rss\tk-1\tk.2\n10.0\t0.1\t0.2\n1.5\t0.5\t0.6", encoding="utf-8")
+    (in_dir / "model_2.csv").write_text("rss\tk-1\tk.2\n8.0\t0.2\t0.3\n0.9\t0.4\t0.7\n", encoding="utf-8")
 
     assert sim.get_best_fits(in_dir, out_dir, "best.csv") == 2
     assert sim.get_all_fits(in_dir, out_dir, "all.csv") == 2
 
     best_lines = (out_dir / "best.csv").read_text(encoding="utf-8").splitlines()
-    assert best_lines[0] == "Estimation\tObjectiveValue\tk1\tk2"
+    assert best_lines[0] == "Estimation\tObjectiveValue\tk_1\tk_2"
     assert best_lines[1] == "model_1.csv\t1.5\t0.5\t0.6"
     assert best_lines[2] == "model_2.csv\t0.9\t0.4\t0.7"
 
     all_lines = (out_dir / "all.csv").read_text(encoding="utf-8").splitlines()
-    assert all_lines[0] == "ObjectiveValue\tk1\tk2"
+    assert all_lines[0] == "ObjectiveValue\tk_1\tk_2"
     assert len(all_lines) == 5
 
 
-def test_pl_simul_default_init_and_report_cleanup(tmp_path: Path) -> None:
+def test_simul_unsuccessful_paths(tmp_path: Path) -> None:
+    sim = Simul()
+    empty_dir = tmp_path / "empty"
+    out_dir = tmp_path / "out"
+    empty_dir.mkdir()
+    out_dir.mkdir()
+
+    # No CSV reports in directory
+    assert sim.get_best_fits(empty_dir, out_dir, "best.csv") == 0
+    assert sim.get_all_fits(empty_dir, out_dir, "all.csv") == 0
+    assert not (out_dir / "best.csv").exists()
+
+    # Empty CSV report file (empty header)
+    (empty_dir / "empty_1.csv").write_text("", encoding="utf-8")
+    assert sim.get_best_fits(empty_dir, out_dir, "best.csv") == 0
+    assert sim.get_all_fits(empty_dir, out_dir, "all.csv") == 0
+
+    # Single-column header (no parameters after first column)
+    (empty_dir / "empty_1.csv").write_text("rss\n1.0\n", encoding="utf-8")
+    assert sim.get_best_fits(empty_dir, out_dir, "best.csv") == 0
+    assert sim.get_all_fits(empty_dir, out_dir, "all.csv") == 0
+
+
+def test_pl_simul_success_and_missing_executable(tmp_path: Path) -> None:
     pl = PLSimul()
     assert pl.get_lang() is not None
+    assert pl.get_lang_options() == ""
+    assert "Python" in pl.get_lang_err_msg()
+
     py = Python()
     assert py.get_lang() is not None
+
+    missing = PLSimul("nonexistent_lang_xyz_999", "Custom missing msg", "-v")
+    assert missing.get_lang() is None
+    assert missing.get_lang_err_msg() == "Custom missing msg"
+    assert missing.get_lang_options() == "-v"
 
     rep = tmp_path / "r_out.csv"
     rep.write_text('"time"\t"A"\t"B"\n0\t1\t2\n', encoding="utf-8")
     pl.replace_str_in_report(rep)
-    lines = rep.read_text(encoding="utf-8").splitlines()
-    assert lines[0] == "Time\tA\tB"
+    assert rep.read_text(encoding="utf-8").splitlines()[0] == "Time\tA\tB"
 
 
-def test_copasi_pe_report_parsing(tmp_path: Path) -> None:
+def test_copasi_pe_report_parsing_success_and_failures(tmp_path: Path) -> None:
     copasi = Copasi()
-    # Without python-copasi bindings installed, model_checking gracefully skips and returns True
     assert copasi.model_checking(tmp_path / "dummy.cps", tmp_path / "check.txt", "Time-Course") is True
 
     in_dir = tmp_path / "pe_in"
@@ -72,7 +108,16 @@ def test_copasi_pe_report_parsing(tmp_path: Path) -> None:
     in_dir.mkdir()
     out_dir.mkdir()
 
-    # Realistic COPASI PE report including a constraint item (bug #226 truncation)
+    # Empty dir returns 0
+    assert copasi.get_best_fits(in_dir, out_dir, "best.csv") == 0
+
+    # Malformed COPASI file returns empty parameter list
+    bad = in_dir / "bad.csv"
+    bad.write_text("no fitting items here\n", encoding="utf-8")
+    assert copasi._get_params_list(bad) == []
+    bad.unlink()
+
+    # Realistic COPASI PE report with constraint truncation (bug #226)
     copasi_report = (
         "List of Fitting Items:\n"
         "    0.001 <= k1 <= 10; Start Value = 0.5\n"
@@ -97,3 +142,115 @@ def test_copasi_pe_report_parsing(tmp_path: Path) -> None:
     assert all_lines[0] == "ObjectiveValue\tk1\tk2"
     assert all_lines[1] == "5.0\t0.2\t0.3"
     assert all_lines[2] == "0.4\t0.45\t0.55"
+
+
+def _make_fake_copasi(
+    load_ok: bool = True,
+    msg_size: int = 0,
+    task_found: bool = True,
+    task_init_ok: bool = True,
+    report_target: str = "model.csv",
+    use_croot_fallback: bool = False,
+) -> SimpleNamespace:
+    report = MagicMock()
+    report.getTarget.return_value = report_target
+
+    task = MagicMock()
+    task.isScheduled.return_value = True
+    task.initialize.return_value = task_init_ok
+    task.getProcessError.return_value = "init error"
+    task.getReport.return_value = report
+
+    data_model = MagicMock()
+    data_model.loadModel.return_value = load_ok
+    data_model.getTask.return_value = task if task_found else None
+
+    msg_cls = SimpleNamespace(
+        RAW=0,
+        TRACE=1,
+        COMMANDLINE=2,
+        WARNING=3,
+        ERROR=4,
+        EXCEPTION=5,
+        RAW_FILTERED=6,
+        TRACE_FILTERED=7,
+        COMMANDLINE_FILTERED=8,
+        WARNING_FILTERED=9,
+        ERROR_FILTERED=10,
+        EXCEPTION_FILTERED=11,
+        clearDeque=MagicMock(),
+        size=MagicMock(return_value=msg_size),
+        getHighestSeverity=MagicMock(return_value=3),
+        getAllMessageText=MagicMock(return_value="copasi message"),
+    )
+
+    root = MagicMock()
+    root.addDatamodel.return_value = data_model
+    ns = SimpleNamespace(
+        CCopasiMessage=msg_cls,
+        CCopasiTask=SimpleNamespace(OUTPUT_UI=1),
+        CRootContainer=root,
+        _data_model=data_model,
+        _task=task,
+        _report=report,
+    )
+    if not use_croot_fallback:
+        ns.CCopasiRootContainer = root
+    return ns
+
+
+def test_copasi_model_checking_success_and_report_normalization(tmp_path: Path) -> None:
+    model_file = tmp_path / "model.cps"
+    model_file.write_text("<COPASI/>", encoding="utf-8")
+    out_file = tmp_path / "check.txt"
+
+    # Success with mismatched report name/ext -> normalized and saved; fake report deleted
+    fake_report = tmp_path / "wrong.out"
+    fake_report.write_text("junk", encoding="utf-8")
+    fake_copasi = _make_fake_copasi(msg_size=2, report_target="wrong.out", use_croot_fallback=True)
+
+    with patch.object(mc_mod, "COPASI", fake_copasi):
+        assert mc_mod.severity2string(3) == "WARNING"
+        assert mc_mod.severity2string(999) == 0
+        assert mc_mod.copasi_model_checking(model_file, out_file, "Time-Course") is True
+
+    fake_copasi._report.setTarget.assert_called_once_with("model.csv")
+    fake_copasi._report.setAppend.assert_called_once_with(False)
+    fake_copasi._data_model.saveModel.assert_called_once_with(str(model_file), True)
+    assert not fake_report.exists()
+    assert out_file.read_text(encoding="utf-8").splitlines() == [
+        "model loading\tPASS",
+        "task selection\tPASS",
+    ]
+
+
+def test_copasi_model_checking_failure_paths(tmp_path: Path) -> None:
+    model_file = tmp_path / "model.cps"
+    out_file = tmp_path / "check.txt"
+
+    # 1. COPASI bindings missing -> skips gracefully
+    with patch.object(mc_mod, "COPASI", None):
+        assert mc_mod.copasi_model_checking(model_file, out_file, "Time-Course") is True
+
+    # 2. Model fails to load
+    with patch.object(mc_mod, "COPASI", _make_fake_copasi(load_ok=False)):
+        assert mc_mod.copasi_model_checking(model_file, out_file, "Time-Course") is False
+    assert out_file.read_text(encoding="utf-8").splitlines() == ["model loading\tERROR"]
+
+    # 3. Requested task not found
+    with patch.object(mc_mod, "COPASI", _make_fake_copasi(task_found=False)):
+        assert mc_mod.copasi_model_checking(model_file, out_file, "UnknownTask") is False
+    assert out_file.read_text(encoding="utf-8").splitlines() == [
+        "model loading\tPASS",
+        "task selection\tERROR",
+    ]
+
+    # 4. Task fails to initialize
+    fake_init_fail = _make_fake_copasi(task_init_ok=False)
+    with patch.object(mc_mod, "COPASI", fake_init_fail):
+        assert mc_mod.copasi_model_checking(model_file, out_file, "Time-Course") is False
+    fake_init_fail._task.process.assert_called_once_with(True)
+
+    # 5. Task has no configured report target
+    with patch.object(mc_mod, "COPASI", _make_fake_copasi(report_target="")):
+        assert mc_mod.copasi_model_checking(model_file, out_file, "Time-Course") is False

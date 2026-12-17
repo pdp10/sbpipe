@@ -13,9 +13,7 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
-import sys
-
 from sbpipe import main
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

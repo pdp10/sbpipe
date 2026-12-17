@@ -13,11 +13,10 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
-
-import argparse
 import shutil
-from collections.abc import Sequence
 from pathlib import Path
+
+import click
 
 from sbpipe.utils.io import files_with_pattern_recur, remove_file_silently
 
@@ -25,6 +24,8 @@ from sbpipe.utils.io import files_with_pattern_recur, remove_file_silently
 def cleanup(root_dir: str | Path | None = None) -> None:
     """Clean temporary build/test artifacts (.pyc, ~, __pycache__, Results, .snakemake)."""
     base = Path(root_dir) if root_dir is not None else Path(__file__).resolve().parent.parent
+    if not base.is_dir():
+        raise FileNotFoundError(f"Root directory does not exist: {base}")
 
     for cache_dir in base.rglob("__pycache__"):
         if cache_dir.is_dir():
@@ -44,22 +45,29 @@ def cleanup(root_dir: str | Path | None = None) -> None:
                         shutil.rmtree(target, ignore_errors=True)
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """CLI entry point to clean temporary package and test artifacts."""
-    parser = argparse.ArgumentParser(
-        prog="sbpipe_cleanup",
-        description="SBpipe script to clean-up temporary package and test artifacts",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""
-Report bugs to sbpipe@googlegroups.com
-SBpipe home page: <https://github.com/pdp10/sbpipe>
-For complete documentation, see http://sbpipe.readthedocs.io .
-        """,
-    )
-    parser.parse_args(argv)
-    cleanup()
-    return 0
+@click.command(
+    name="sbpipe_cleanup",
+    context_settings={"help_option_names": ["-h", "--help"]},
+    epilog=(
+        "Report bugs to sbpipe@googlegroups.com\n"
+        "SBpipe home page: <https://github.com/pdp10/sbpipe>\n"
+        "For complete documentation, see http://sbpipe.readthedocs.io ."
+    ),
+)
+@click.option(
+    "--root-dir",
+    metavar="PATH",
+    default=None,
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+    help="Optional root directory to clean (defaults to the repository root).",
+)
+def main(root_dir: Path | None) -> None:
+    """Clean temporary package and test artifacts."""
+    try:
+        cleanup(root_dir=root_dir)
+    except OSError as exc:
+        raise click.ClickException(str(exc)) from exc
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

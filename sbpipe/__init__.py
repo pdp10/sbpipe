@@ -13,13 +13,12 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
-
-import argparse
 import logging
 import platform
-from collections.abc import Sequence
 from logging.config import fileConfig
 from pathlib import Path
+
+import click
 
 from sbpipe.utils.parcomp import run_cmd
 
@@ -129,8 +128,15 @@ def create_project_structure(
 ) -> bool:
     """Create the standard SBpipe project directory tree (Models/ and Results/)."""
     project_path = Path(project_name)
-    (project_path / models_folder).mkdir(parents=True, exist_ok=True)
-    (project_path / working_folder).mkdir(parents=True, exist_ok=True)
+    if not str(project_name).strip():
+        logging.getLogger("sbpipe").error("Project name must not be empty.")
+        return False
+    try:
+        (project_path / models_folder).mkdir(parents=True, exist_ok=True)
+        (project_path / working_folder).mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        logging.getLogger("sbpipe").error("Failed to create project %s: %s", project_path, exc)
+        return False
     logging.getLogger("sbpipe").info("Project %s created.", project_path)
     return True
 
@@ -153,7 +159,7 @@ def sbpipe(
     exit_status = 0
 
     if log_level:
-        set_logger(log_level, nocolor=nocolor)
+        set_logger(log_level.upper(), nocolor=nocolor)
     elif quiet:
         set_logger("CRITICAL", nocolor=nocolor)
     elif verbose:
@@ -175,11 +181,11 @@ def sbpipe(
     logger.debug("SBpipe %s", sbpipe_version())
 
     if version:
-        print(sbpipe_version())
+        click.echo(sbpipe_version())
     elif logo:
-        print(sbpipe_logo())
+        click.echo(sbpipe_logo())
     elif license:
-        print(sbpipe_license())
+        click.echo(sbpipe_license())
     elif create_project:
         exit_status = 0 if create_project_structure(create_project) else 1
 
@@ -187,84 +193,80 @@ def sbpipe(
     return exit_status
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """SBpipe CLI entry point for project scaffolding and package metadata.
+@click.command(
+    name="sbpipe",
+    context_settings={"help_option_names": ["-h", "--help"]},
+    epilog=(
+        "Exit status: 0 if OK, 1 if trouble.\n\n"
+        "Report bugs to sbpipe@googlegroups.com\n"
+        "SBpipe home page: <https://github.com/pdp10/sbpipe>\n"
+        "For complete documentation, see http://sbpipe.readthedocs.io ."
+    ),
+)
+@click.option(
+    "-c",
+    "--create-project",
+    metavar="NAME",
+    default="",
+    help="Create a project structure.",
+)
+@click.option(
+    "--license",
+    "show_license",
+    is_flag=True,
+    help="Show the license and exit.",
+)
+@click.option(
+    "--nocolor",
+    is_flag=True,
+    help="Print logging messages without colors.",
+)
+@click.option(
+    "--logo",
+    is_flag=True,
+    help="Show the logo and exit.",
+)
+@click.option(
+    "-q",
+    "--quiet",
+    is_flag=True,
+    help="Do not print any log.",
+)
+@click.option(
+    "--log-level",
+    type=click.Choice(["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"], case_sensitive=False),
+    default=None,
+    help="Override the log level.",
+)
+@click.option(
+    "-v",
+    "--verbose",
+    is_flag=True,
+    help="Print debugging output.",
+)
+@click.version_option(sbpipe_version(), "-V", "--version", prog_name="sbpipe")
+def main(
+    create_project: str,
+    show_license: bool,
+    nocolor: bool,
+    logo: bool,
+    quiet: bool,
+    log_level: str | None,
+    verbose: bool,
+) -> None:
+    """Pipelines for systems modelling of biological networks.
 
-    Pipelines are executed via Snakemake (e.g. `snakemake -s sbpipe_sim.snake --configfile FILE`).
+    Workflows are executed via Snakemake (see sbpipe_snake/).
     """
-    parser = argparse.ArgumentParser(
-        prog="sbpipe",
-        description=(
-            "Pipelines for systems modelling of biological networks. "
-            "Workflows are executed via Snakemake (see sbpipe_snake/)."
-        ),
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""
-Exit status:
-0  if OK,
-1  if trouble.
-
-Report bugs to sbpipe@googlegroups.com
-SBpipe home page: <https://github.com/pdp10/sbpipe>
-For complete documentation, see http://sbpipe.readthedocs.io .
-        """,
-    )
-
-    parser.add_argument(
-        "-c",
-        "--create-project",
-        help="create a project structure",
-        metavar="NAME",
-    )
-    parser.add_argument(
-        "--license",
-        help="show the license and exit",
-        action="store_true",
-    )
-    parser.add_argument(
-        "--nocolor",
-        help="print logging messages without colors",
-        action="store_true",
-    )
-    parser.add_argument(
-        "--logo",
-        help="show the logo and exit",
-        action="store_true",
-    )
-    parser.add_argument(
-        "-q",
-        "--quiet",
-        help="do not print any log",
-        action="store_true",
-    )
-    parser.add_argument(
-        "--log-level",
-        help="override the log level",
-        choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
-    )
-    parser.add_argument(
-        "-v",
-        "--verbose",
-        help="print debugging output",
-        action="store_true",
-    )
-    parser.add_argument(
-        "-V",
-        "--version",
-        help="show the version and exit",
-        action="version",
-        version=f"%(prog)s {sbpipe_version()}",
-    )
-
-    args = parser.parse_args(argv)
-
-    return sbpipe(
-        create_project=args.create_project or "",
+    exit_code = sbpipe(
+        create_project=create_project,
         version=False,
-        logo=args.logo,
-        license=args.license,
-        nocolor=args.nocolor,
-        log_level=args.log_level or "",
-        quiet=args.quiet,
-        verbose=args.verbose,
+        logo=logo,
+        license=show_license,
+        nocolor=nocolor,
+        log_level=log_level or "",
+        quiet=quiet,
+        verbose=verbose,
     )
+    if exit_code != 0:
+        raise click.exceptions.Exit(exit_code)

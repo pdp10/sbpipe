@@ -172,4 +172,6 @@ class Simul:
                 with Path(filein).open("r", encoding="utf-8") as fin:
                     fin.readline()
                     for line in fin:
+                        if not line.endswith("\n"):
+                            line += "\n"
                         fileout.write(line)

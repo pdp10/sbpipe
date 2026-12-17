@@ -20,6 +20,7 @@ channels:
   - pdp10
 dependencies:
   - python>=3.14
+  - click>=8.1
   - snakemake>=8
   - pyyaml
   - colorlog
