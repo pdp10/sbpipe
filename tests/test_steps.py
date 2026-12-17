@@ -84,6 +84,28 @@ def test_data_generation_success_and_failures(tmp_path: Path) -> None:
     ):
         data_generation.generate_data(tmp_path / "m.cps", copasi=True)
 
+    # SBML auto-detection (.xml) and explicit sbml=True dispatch
+    sbml_xml = tmp_path / "net_1.xml"
+    sbml_xml.write_text("<sbml/>", encoding="utf-8")
+    with patch("sbpipe.steps.data_generation.run_sbml_timecourse") as mock_sbml:
+        data_generation.generate_data(sbml_xml, sbml_duration=50.0, sbml_intervals=25)
+        mock_sbml.assert_called_once_with(
+            sbml_xml,
+            sbml_xml.with_suffix(".csv"),
+            duration=50.0,
+            intervals=25,
+            method="deterministic",
+        )
+
+    runner = CliRunner()
+    with patch(
+        "sbpipe.steps.data_generation.run_sbml_timecourse",
+        side_effect=ImportError("install sbpipe[sbml]"),
+    ):
+        res_sbml_err = runner.invoke(step_cli.cli, ["generate-data", "--infile", str(sbml_xml), "--sbml"])
+        assert res_sbml_err.exit_code == 1
+        assert "sbpipe[sbml]" in res_sbml_err.output
+
 
 def test_sim_and_pe_postproc_copasi_and_generic(tmp_path: Path) -> None:
     raw = tmp_path / "raw_1.csv"

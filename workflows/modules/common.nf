@@ -63,10 +63,12 @@ process SBPIPE_GEN_DATA {
     tuple val(rep), path("${model_name}_${rep}.csv")
 
     script:
+    def sbmlFlag = params.simulator == 'SBML' ? "--sbml --sbml-duration ${params.sbml_duration} --sbml-intervals ${params.sbml_intervals} --sbml-method ${params.sbml_method}" : '--no-sbml'
     """
     sbpipe-step generate-data \
         --infile "${rep_model}" \
-        ${copasi_flag}
+        ${copasi_flag} \
+        ${sbmlFlag}
     """
 }
 

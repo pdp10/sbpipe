@@ -75,3 +75,11 @@
         - validate_params_file
         - build_nextflow_command
         - launch_workflow
+
+## Native SBML Bridge (`sbpipe.simul.sbml`)
+
+::: sbpipe.simul.sbml
+    options:
+      members:
+        - has_basico
+        - run_sbml_timecourse

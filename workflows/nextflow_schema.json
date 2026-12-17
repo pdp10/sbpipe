@@ -19,9 +19,9 @@
     },
     "simulator": {
       "type": "string",
-      "enum": ["Copasi", "Python"],
+      "enum": ["Copasi", "Python", "SBML"],
       "default": "Copasi",
-      "description": "Model execution engine ('Copasi' for CopasiSE .cps models, 'Python' for script wrappers)."
+      "description": "Model execution engine ('Copasi' for CopasiSE .cps models, 'Python' for script wrappers, 'SBML' for native .xml/.sbml via copasi-basico)."
     },
     "model": {
       "type": "string",
@@ -78,6 +78,23 @@
       "type": "string",
       "default": "Level [a.u.]",
       "description": "Y-axis label for time-course and single-parameter scan plots."
+    },
+    "sbml_duration": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 120.0,
+      "description": "Simulation duration for native SBML time-course runs (simulator: 'SBML')."
+    },
+    "sbml_intervals": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 100,
+      "description": "Number of output intervals for native SBML time-course runs (simulator: 'SBML')."
+    },
+    "sbml_method": {
+      "type": "string",
+      "default": "deterministic",
+      "description": "Integration method passed to basico.run_time_course (e.g. 'deterministic', 'directMethod', 'tauLeap')."
     },
     "scanned_par": {
       "type": "string",

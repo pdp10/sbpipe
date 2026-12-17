@@ -18,6 +18,8 @@ All notable changes to SBpipe are documented in this file.
 - `csv_to_markdown_table()` and `--stats-file` support embedding summary CSVs directly into `report_sim_*.md` and `report_pe_*.md`.
 - `workflows/nextflow_schema.json` (Draft 2020-12 JSON Schema) for parameter validation, bundled inside the wheel alongside all Nextflow workflows (`sbpipe validate-params` and `sbpipe run`).
 - Multi-stage `Dockerfile` (lightweight default runtime + optional `--target copasi` image with `CopasiSE` and `python-copasi`), `.dockerignore`, GHCR container release publishing, and Nextflow profiles for containers (`docker`, `singularity`, `apptainer`), HPC (`slurm`, `sge`, `lsf`, `pbspro`), Google Cloud Batch (`googlebatch`), and AWS Batch (`awsbatch`), with `process_single`/`process_medium`/`process_high` resource labels and HTML execution reports.
+- Optional native SBML simulator bridge (`pip install "sbpipe[sbml]"`, `simulator: "SBML"`, `sbpipe.simul.sbml` via `copasi-basico`).
+- Cross-OS CI matrix (`ubuntu-latest`, `macos-latest`, `windows-latest`) and multi-arch (`linux/amd64`, `linux/arm64`) GHCR Docker image publishing.
 - Safe argument-list subprocess execution with stderr propagation, streaming O(1)-memory report post-processing, shared fast C-engine CSV reader, zero `print()` / `# type: ignore` in `src/`, and Ruff Bandit security (`S`) linting.
 - `CITATION.cff`, `SECURITY.md`, GitHub issue/PR templates, and `bump-my-version` single-source release version configuration.
 - Modern PyPI `python-copasi` (`COPASI.CRootContainer`) preference with legacy `CCopasiRootContainer` fallback.

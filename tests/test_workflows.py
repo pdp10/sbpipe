@@ -101,6 +101,19 @@ def test_nextflow_workflows_dsl2_structure(workflow_file: str) -> None:
 
 def test_nextflow_schema_rejects_invalid_params() -> None:
     schema = _load_nextflow_schema()
+    # Native SBML simulator config validates cleanly
+    jsonschema.validate(
+        instance={
+            "simulator": "SBML",
+            "model": "insulin_receptor.xml",
+            "runs": 1,
+            "report_variables": ["IR_beta_pY1146"],
+            "sbml_duration": 120.0,
+            "sbml_intervals": 100,
+            "sbml_method": "deterministic",
+        },
+        schema=schema,
+    )
     with pytest.raises(jsonschema.ValidationError):
         jsonschema.validate(
             instance={
@@ -198,6 +211,15 @@ def test_project_devops_and_docs_configs_valid() -> None:
     for wf_name in ("ci.yml", "release.yml", "docs.yml"):
         wf_cfg = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / wf_name).read_text(encoding="utf-8"))
         assert "jobs" in wf_cfg
+
+    ci_cfg = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+    assert set(ci_cfg["jobs"]["test"]["strategy"]["matrix"]["os"]) == {
+        "ubuntu-latest",
+        "macos-latest",
+        "windows-latest",
+    }
+    rel_text = (REPO_ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert "linux/amd64,linux/arm64" in rel_text
 
     # Community & citation files
     cff = yaml.safe_load((REPO_ROOT / "CITATION.cff").read_text(encoding="utf-8"))

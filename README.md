@@ -16,15 +16,17 @@
   - `workflows/sbpipe_ps2.nf` — Double-parameter scans
   - `workflows/sbpipe_pe.nf` — Parameter estimation, sampled 1D/2D PLE, density, and PCA analysis
 - **Unified Click CLI**: Single `sbpipe` entry point with subcommands (`create-project`, `validate-params`, `run`, `move-datasets`, `cleanup`, `step`, `logo`, `license`). Workflows are bundled inside the Python package.
-- **Simulator Flexibility**: Supports COPASI (`CopasiSE`, with optional `python-copasi` / `copasi-basico` model checking) and models written in Python (or wrapped via Python for R, Java, Octave, etc.).
+- **Simulator Flexibility**: Supports COPASI (`CopasiSE`, with optional `python-copasi` / `copasi-basico` model checking), native SBML (`.xml`/`.sbml` via optional `sbpipe[sbml]`), and models written in Python (or wrapped via Python for R, Java, Octave, etc.).
 - **Containers, HPC & Cloud Profiles**: Multi-stage `Dockerfile` (default + `--target copasi`) and Nextflow profiles for local/containers (`standard`, `docker`, `singularity`, `apptainer`), HPC (`slurm`, `sge`, `lsf`, `pbspro`), Google Cloud Batch (`googlebatch`), and AWS Batch (`awsbatch`).
 
 ## Installation
 
-Requires **Python >= 3.14** and **[Nextflow](https://www.nextflow.io/) >= 24.04**.
+Requires **Python >= 3.14** and **[Nextflow](https://www.nextflow.io/) >= 24.04** (Linux & macOS natively; **WSL2** on Windows).
 
 ```bash
 pip install -e .
+# Optional native SBML support via copasi-basico:
+pip install -e ".[sbml]"
 ```
 
 For development (linting, type checking, tests, and docs):

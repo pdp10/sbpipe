@@ -113,18 +113,24 @@ def test_io_git_helpers_clone_and_pull(tmp_path: Path, monkeypatch: pytest.Monke
 
 
 def test_parcomp_run_cmd_success_and_failures() -> None:
-    out, err = parcomp.run_cmd(f"{sys.executable} -c 'print(42)'")
+    out, err = parcomp.run_cmd([sys.executable, "-c", "print(42)"])
     assert out.decode("utf-8").strip() == "42"
     assert err == b""
 
     out_err, err_msg = parcomp.run_cmd(
-        f"{sys.executable} -c 'import sys; sys.stderr.write(\"boom\\n\"); sys.exit(3)'"
+        [sys.executable, "-c", "import sys; sys.stderr.write('boom\\n'); sys.exit(3)"]
     )
     assert out_err == b""
     assert b"boom" in err_msg
 
-    assert parcomp.run_cmd_block(f"{sys.executable} -c 'pass'") == 0
-    assert parcomp.run_cmd_block(f"{sys.executable} -c 'import sys; sys.exit(5)'") == 5
+    assert parcomp.run_cmd_block([sys.executable, "-c", "pass"]) == 0
+    assert parcomp.run_cmd_block([sys.executable, "-c", "import sys; sys.exit(5)"]) == 5
+
+    res_ok = parcomp.run_checked([sys.executable, "-c", "print('ok')"])
+    assert res_ok.stdout.strip() == "ok"
+
+    with pytest.raises(RuntimeError, match="exit code 4"):
+        parcomp.run_checked([sys.executable, "-c", "import sys; sys.exit(4)"])
 
     with pytest.raises(FileNotFoundError):
         parcomp.run_cmd("definitely_nonexistent_binary_xyz_12345")

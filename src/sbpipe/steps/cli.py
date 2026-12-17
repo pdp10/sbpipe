@@ -68,11 +68,29 @@ def cmd_preproc(infile: Path, outfile: Path, copasi: bool) -> None:
 @cli.command("generate-data")
 @click.option("--infile", required=True, type=click.Path(exists=True, path_type=Path))
 @click.option("--copasi/--no-copasi", default=False)
-def cmd_generate_data(infile: Path, copasi: bool) -> None:
+@click.option("--sbml/--no-sbml", default=False)
+@click.option("--sbml-duration", default=120.0, show_default=True, type=float)
+@click.option("--sbml-intervals", default=100, show_default=True, type=int)
+@click.option("--sbml-method", default="deterministic", show_default=True, type=str)
+def cmd_generate_data(
+    infile: Path,
+    copasi: bool,
+    sbml: bool,
+    sbml_duration: float,
+    sbml_intervals: int,
+    sbml_method: str,
+) -> None:
     """Execute a model file to generate simulation or estimation output."""
     try:
-        data_generation.generate_data(infile, copasi=copasi)
-    except (OSError, RuntimeError) as exc:
+        data_generation.generate_data(
+            infile,
+            copasi=copasi,
+            sbml=sbml,
+            sbml_duration=sbml_duration,
+            sbml_intervals=sbml_intervals,
+            sbml_method=sbml_method,
+        )
+    except (OSError, RuntimeError, ImportError) as exc:
         raise click.ClickException(str(exc)) from exc
 
 

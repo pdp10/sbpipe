@@ -54,6 +54,9 @@ docs = [
     "mkdocs-material>=9.5",
     "mkdocstrings[python]>=0.27",
 ]
+sbml = [
+    "copasi-basico>=0.80",
+]
 
 [project.urls]
 Homepage = "https://github.com/pdp10/sbpipe"

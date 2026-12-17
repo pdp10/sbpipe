@@ -24,7 +24,7 @@ Each Nextflow process delegates computation to an atomic subcommand of `sbpipe-s
 | --- | --- | --- | --- |
 | `models_dir` | string | `"Models"` | Directory holding input models and datasets |
 | `outdir` | string | `"Results"` | Base output directory (local path, `gs://`, or `s3://`) |
-| `simulator` | `"Copasi"` \| `"Python"` | `"Copasi"` | Simulator engine |
+| `simulator` | `"Copasi"` \| `"Python"` \| `"SBML"` | `"Copasi"` | Simulator engine (`"SBML"` requires `pip install "sbpipe[sbml]"`) |
 | `model` | string | *(required)* | Model filename inside `models_dir` |
 | `runs` | integer (`>= 1`) | `1` | Number of independent repeats |
 | `report_variables` | list of strings | *(required)* | Variables or parameters to analyse |

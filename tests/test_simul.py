@@ -263,3 +263,72 @@ def test_copasi_model_checking_failure_paths(tmp_path: Path) -> None:
     # 5. Task has no configured report target
     with patch.object(mc_mod, "COPASI", _make_fake_copasi(report_target="")):
         assert mc_mod.copasi_model_checking(model_file, out_file, "Time-Course") is False
+
+
+def test_sbml_timecourse_success_and_failures(tmp_path: Path) -> None:
+    import pandas as pd
+    import pytest
+
+    from sbpipe.simul import sbml as sbml_mod
+
+    sbml_file = tmp_path / "model.xml"
+    sbml_file.write_text("<sbml/>", encoding="utf-8")
+    out_csv = tmp_path / "model.csv"
+
+    # Missing file raises FileNotFoundError
+    with pytest.raises(FileNotFoundError):
+        sbml_mod.run_sbml_timecourse(tmp_path / "missing.xml", out_csv)
+
+    # Missing basico raises clear ImportError with install hint
+    with (
+        patch("sbpipe.simul.sbml.importlib.import_module", side_effect=ImportError("no basico")),
+        pytest.raises(ImportError, match="sbpipe\\[sbml\\]"),
+    ):
+        sbml_mod.run_sbml_timecourse(sbml_file, out_csv)
+
+    # Successful simulation with mocked basico (index renamed to Time)
+    sim_df = pd.DataFrame({"X": [1.0, 2.0]}, index=pd.Index([0.0, 1.0], name="time"))
+    fake_basico = SimpleNamespace(
+        load_model=MagicMock(return_value=object()),
+        run_time_course=MagicMock(return_value=sim_df),
+    )
+    with patch("sbpipe.simul.sbml.importlib.import_module", return_value=fake_basico):
+        written = sbml_mod.run_sbml_timecourse(
+            sbml_file, out_csv, duration=10.0, intervals=5, method="deterministic"
+        )
+    assert written == out_csv
+    lines = out_csv.read_text(encoding="utf-8").splitlines()
+    assert lines[0] == "Time\tX"
+    assert lines[1] == "0.0\t1.0"
+
+    # Non-time index name also normalized to Time
+    sim_df_idx = pd.DataFrame({"X": [3.0]}, index=pd.Index([0.0], name="index"))
+    fake_basico_idx = SimpleNamespace(
+        load_model=MagicMock(return_value=object()),
+        run_time_course=MagicMock(return_value=sim_df_idx),
+    )
+    with patch("sbpipe.simul.sbml.importlib.import_module", return_value=fake_basico_idx):
+        sbml_mod.run_sbml_timecourse(sbml_file, out_csv)
+    assert out_csv.read_text(encoding="utf-8").splitlines()[0] == "Time\tX"
+
+    # load_model returning None raises RuntimeError
+    bad_load = SimpleNamespace(load_model=MagicMock(return_value=None), run_time_course=MagicMock())
+    with (
+        patch("sbpipe.simul.sbml.importlib.import_module", return_value=bad_load),
+        pytest.raises(RuntimeError, match="Failed to load SBML"),
+    ):
+        sbml_mod.run_sbml_timecourse(sbml_file, out_csv)
+
+    # Empty simulation DataFrame raises RuntimeError
+    empty_run = SimpleNamespace(
+        load_model=MagicMock(return_value=object()),
+        run_time_course=MagicMock(return_value=pd.DataFrame()),
+    )
+    with (
+        patch("sbpipe.simul.sbml.importlib.import_module", return_value=empty_run),
+        pytest.raises(RuntimeError, match="returned no data"),
+    ):
+        sbml_mod.run_sbml_timecourse(sbml_file, out_csv)
+
+    with patch("sbpipe.simul.sbml.importlib.util.find_spec", return_value=None):
+        assert sbml_mod.has_basico() is False

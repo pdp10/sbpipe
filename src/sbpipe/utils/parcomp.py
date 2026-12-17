@@ -14,13 +14,14 @@
 # along with sbpipe.  If not, see <http://www.gnu.org/licenses/>.
 
 
+import os
 import shlex
 import subprocess
 from collections.abc import Sequence
 
 
 def _to_argv(cmd: str | Sequence[str]) -> list[str]:
-    return shlex.split(cmd) if isinstance(cmd, str) else [str(arg) for arg in cmd]
+    return shlex.split(cmd, posix=(os.name != "nt")) if isinstance(cmd, str) else [str(arg) for arg in cmd]
 
 
 def run_cmd(cmd: str | Sequence[str]) -> tuple[bytes, bytes]:
