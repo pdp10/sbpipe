@@ -1,0 +1,7 @@
+simulator: "Python"
+model: "insulin_receptor_ps2_stoch.py"
+scanned_par1: "InsulinPercent"
+scanned_par2: "IRbetaPercent"
+runs: 5
+sim_length: 10
+report_variables: ["IR_beta_pY1146"]
