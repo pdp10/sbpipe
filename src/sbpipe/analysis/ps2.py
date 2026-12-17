@@ -26,7 +26,14 @@ from sbpipe.analysis.themes import apply_theme, basic_theme, validate_plot_forma
 
 
 def _read_table(path: str | Path) -> pd.DataFrame:
-    return pd.read_csv(path, sep=None, engine="python")
+    file_path = Path(path)
+    with file_path.open("r", encoding="utf-8") as fh:
+        header = fh.readline()
+    if "\t" in header:
+        return pd.read_csv(file_path, sep="\t")
+    if "," in header:
+        return pd.read_csv(file_path, sep=",")
+    return pd.read_csv(file_path, sep=None, engine="python")
 
 
 def plot_double_param_scan_data(
