@@ -70,16 +70,23 @@ Results are written under `Results/<model_name>/`:
 
 ### Native Python Demo (No External Simulator Required)
 
-Run all four workflows on the pure-Python insulin-receptor models in `tests/data/python/`:
+Run deterministic, stochastic (Gillespie SSA & Cox–Ingersoll–Ross SDE), parameter scan, and parameter estimation workflows on the pure-Python models in `tests/data/python/`:
 
 ```bash
 mkdir -p /tmp/sbpipe_demo && cp -r tests/data/python/* /tmp/sbpipe_demo/
 cd /tmp/sbpipe_demo
 
+# Deterministic & parameter estimation
 sbpipe run sim -p insulin_receptor.yaml
 sbpipe run ps1 -p insulin_receptor_ps1.yaml
 sbpipe run ps2 -p insulin_receptor_ps2.yaml
 sbpipe run pe  -p insulin_receptor_pe.yaml
+
+# Stochastic simulations & scans (Gillespie SSA + Cox-Ingersoll-Ross SDE)
+sbpipe run sim -p insulin_receptor_stoch.yaml
+sbpipe run ps1 -p insulin_receptor_ps1_stoch.yaml
+sbpipe run ps2 -p insulin_receptor_ps2_stoch.yaml
+sbpipe run sim -p sde_cox_ingersoll_ross_process.yaml
 ```
 
 ### COPASI Demo (Requires `CopasiSE`)
@@ -94,6 +101,17 @@ sbpipe run sim -p ir_model_stoch_simul.yaml
 sbpipe run ps1 -p ir_model_ir_beta_inhib_stoch.yaml
 sbpipe run ps2 -p ir_model_insulin_ir_beta_dbl_stoch_inhib.yaml
 sbpipe run pe  -p ir_model_param_estim.yaml
+```
+
+### R Demo (Requires `Rscript` and CRAN `sde`)
+
+Run the R-backed Cox–Ingersoll–Ross SDE model in `tests/data/r/`:
+
+```bash
+mkdir -p /tmp/sbpipe_r_demo && cp -r tests/data/r/* /tmp/sbpipe_r_demo/
+cd /tmp/sbpipe_r_demo
+
+sbpipe run sim -p sde_cox_ingersoll_ross_process.yaml
 ```
 
 ## CLI Utilities
