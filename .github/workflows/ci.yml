@@ -125,7 +125,7 @@ jobs:
           pip install -e .
 
       - name: Install Nextflow
-        uses: nf-core/setup-nextflow@v2
+        uses: nf-core/setup-nextflow@v3
 
       - name: Validate Nextflow configuration, profiles, and workflow syntax
         run: |
